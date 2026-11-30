@@ -1,7 +1,6 @@
 import io
 import os
 import re
-import json
 import time
 import random
 import streamlit as st
@@ -53,7 +52,6 @@ def apply_custom_font_style(size_label: str, font_family_label: str):
     st.markdown(
         f"""
         <style>
-        /* 전체 레이아웃(html/body)은 건드리지 않고 순수 텍스트 요소만 px 단위로 조절 */
         .stMarkdown p,
         .stMarkdown li,
         .stRadio div[role="radiogroup"] label p,
@@ -168,116 +166,51 @@ def enable_keyboard_flow():
         height=0,
     )
 
-def enable_quiz_tracking_and_keyboard(num_questions: int, is_mc_mode: bool):
-    """
-    1) 문항별 개별 인지 시간(초)을 브라우저에서 정밀 측정해 숨겨진 입력칸(per_item_times_json)에 실시간 기록
-    2) 주관식 모드에서 Enter 키를 누르면 다음 문제 칸으로 이동하고 마지막 문제에서 Enter 시 채점 제출
-    """
+def enable_quiz_enter_navigation():
+    """주관식 모드에서 Enter 키를 누르면 다음 문제 입력칸으로 이동하고 마지막 문제에서 제출"""
     components.html(
-        f"""
+        """
         <script>
         const doc = window.parent.document;
-        setTimeout(() => {{
-            const numQ = {num_questions};
-            const isMC = {'true' if is_mc_mode else 'false'};
-
-            const timeStorageInput = doc.querySelector('input[aria-label="PER_ITEM_TIMES_HIDDEN"]');
-            if (timeStorageInput) {{
-                timeStorageInput.closest('div[data-testid="stTextInput"]').style.display = 'none';
-            }}
-
-            if (!window.parent._quizTimers || window.parent._quizTimers.length !== numQ) {{
-                window.parent._quizTimers = new Array(numQ).fill(0);
-                window.parent._activeQIdx = 0;
-                window.parent._lastSwitchTime = performance.now();
-            }}
-
-            function flushTime(nextIdx) {{
-                const now = performance.now();
-                const cur = window.parent._activeQIdx;
-                if (cur >= 0 && cur < numQ) {{
-                    window.parent._quizTimers[cur] += (now - window.parent._lastSwitchTime) / 1000.0;
-                }}
-                window.parent._lastSwitchTime = now;
-                if (nextIdx !== null && nextIdx >= 0 && nextIdx < numQ) {{
-                    window.parent._activeQIdx = nextIdx;
-                }}
-                if (timeStorageInput) {{
-                    const rounded = window.parent._quizTimers.map(v => Math.max(0.5, Number(v.toFixed(1))));
-                    const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                    nativeSetter.call(timeStorageInput, JSON.stringify(rounded));
-                    timeStorageInput.dispatchEvent(new Event('input', {{ bubbles: true }}));
-                }}
-            }}
-
-            if (isMC) {{
-                const radioGroups = Array.from(doc.querySelectorAll('div[role="radiogroup"]'));
-                const qRadios = radioGroups.slice(2);
-                qRadios.forEach((grp, idx) => {{
-                    if (grp.dataset.timeBound === "true") return;
-                    grp.dataset.timeBound = "true";
-                    grp.addEventListener("click", () => {{
-                        flushTime(idx + 1 < numQ ? idx + 1 : idx);
-                    }}, true);
-                }});
-            }}
-
+        setTimeout(() => {
             const allTextInputs = Array.from(doc.querySelectorAll('input[type="text"]'));
-            const quizInputs = allTextInputs.filter(el => {{
+            const quizInputs = allTextInputs.filter(el => {
                 const label = el.getAttribute("aria-label") || "";
                 return label.includes("한글 뜻 입력") ||
                        label.includes("알맞은 영어 단어 입력") ||
                        label.includes("들리는 영어 단어(스펠링)") ||
                        label.includes("단어의 한글 뜻");
-            }});
+            });
 
-            if (quizInputs.length > 0) {{
+            if (quizInputs.length > 0) {
                 const hasEmptyAll = quizInputs.every(el => !el.value);
-                if (hasEmptyAll && doc.activeElement.tagName !== 'INPUT') {{
+                if (hasEmptyAll && doc.activeElement.tagName !== 'INPUT') {
                     quizInputs[0].focus();
-                }}
+                }
 
-                quizInputs.forEach((input, idx) => {{
-                    const label = input.getAttribute("aria-label") || "";
-                    const match = label.match(/^Q(\\d+)/);
-                    const qIdx = match ? (parseInt(match[1], 10) - 1) : Math.min(idx, numQ - 1);
-
+                quizInputs.forEach((input, idx) => {
                     if (input.dataset.quizBound === "true") return;
                     input.dataset.quizBound = "true";
 
-                    input.addEventListener("focus", () => {{
-                        flushTime(qIdx);
-                    }});
-
-                    input.addEventListener("keydown", function(e) {{
-                        if (e.key === "Enter") {{
+                    input.addEventListener("keydown", function(e) {
+                        if (e.key === "Enter") {
                             e.preventDefault();
                             e.stopPropagation();
-                            if (idx < quizInputs.length - 1) {{
+                            if (idx < quizInputs.length - 1) {
                                 quizInputs[idx + 1].focus();
-                            }} else {{
-                                flushTime(qIdx);
+                            } else {
                                 input.blur();
-                                setTimeout(() => {{
+                                setTimeout(() => {
                                     const buttons = Array.from(doc.querySelectorAll("button"));
                                     const submitBtn = buttons.find(b => b.innerText.includes("답안 제출 및 채점하기"));
                                     if (submitBtn) submitBtn.click();
-                                }}, 100);
-                            }}
-                        }}
-                    }}, true);
-                }});
-            }}
-
-            const buttons = Array.from(doc.querySelectorAll("button"));
-            const submitBtn = buttons.find(b => b.innerText.includes("답안 제출 및 채점하기"));
-            if (submitBtn && submitBtn.dataset.timeBound !== "true") {{
-                submitBtn.dataset.timeBound = "true";
-                submitBtn.addEventListener("mousedown", () => {{
-                    flushTime(null);
-                }}, true);
-            }}
-        }}, 150);
+                                }, 100);
+                            }
+                        }
+                    }, true);
+                });
+            }
+        }, 150);
         </script>
         """,
         height=0,
@@ -372,7 +305,6 @@ menu = st.sidebar.radio(
 st.sidebar.markdown("---")
 avail_min = st.sidebar.slider("⏱️ 자투리 시간 설정 (분)", min_value=1, max_value=30, value=10)
 
-# 레이아웃 확대 없이 순수 글자 크기 & 글꼴 설정
 with st.sidebar.expander("🔠 글씨 크기 및 폰트 설정", expanded=True):
     font_size_choice = st.select_slider(
         "글자 크기",
@@ -386,7 +318,6 @@ with st.sidebar.expander("🔠 글씨 크기 및 폰트 설정", expanded=True):
     )
 apply_custom_font_style(font_size_choice, font_family_choice)
 
-# 사이드바 하단: 개인 데이터 백업(다운로드) 및 복원(업로드)
 with st.sidebar.expander("💾 내 데이터 백업 / 복원"):
     st.download_button(
         label="⬇️ 내 단어장 CSV 다운로드",
@@ -665,11 +596,11 @@ elif menu == "🎓 STUDY (학습 모드)":
                 st.success("학습 내용과 메모가 저장되었습니다!")
 
 # ---------------------------------------------------------
-# 4. TEST (문항별 개별 인지 시간 정밀 측정 + 평균 대비 지연 단어 우선 노출)
+# 4. TEST (문항별 응답 타임스탬프 정밀 측정 + 현재 테스트 평균 비교)
 # ---------------------------------------------------------
 elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
     st.title("📝 맞춤형 스피드 덱 시험 모드")
-    st.caption("각 문제를 푸는 개별 시간(초)을 측정하여, **평균보다 오래 걸린 단어**를 다음 시험에서 더 자주 노출시킵니다!")
+    st.caption("1번 선택 후 2번 선택까지 걸린 문항별 실제 풀이 시간(초)을 계산하여, **현재 테스트 평균보다 오래 걸린 단어**를 다음 복습에서 더 자주 노출시킵니다!")
 
     col_t1, col_t2 = st.columns(2)
     with col_t1:
@@ -697,9 +628,16 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
     if "test_started" not in st.session_state:
         st.session_state.test_started = False
 
+    def record_question_timestamp(q_idx: int):
+        """사용자가 q_idx번 문제의 선지를 고르거나 답을 입력한 정확한 시각(초)을 기록"""
+        now_t = time.time()
+        ts_dict = st.session_state.get("q_timestamps", {})
+        ts_dict[q_idx] = now_t
+        st.session_state.q_timestamps = ts_dict
+
     if not st.session_state.test_started:
         st.markdown("---")
-        st.info("설정을 확인한 뒤 아래 버튼을 누르면 문제가 출제되며 문항별 타이머가 시작됩니다.")
+        st.info("설정을 확인한 뒤 아래 버튼을 누르면 문제가 출제되며 문항별 시간 측정이 시작됩니다.")
         if st.button("🚀 테스트 시작하기", type="primary", use_container_width=True):
             deck, est_time = create_smart_deck(analyzed_df, available_minutes=float(avail_min))
             st.session_state.quiz_deck = deck
@@ -707,13 +645,14 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
             st.session_state.audio_cache = {}
             st.session_state.mc_choices = {}
             st.session_state.quiz_start_time = time.time()
+            st.session_state.q_timestamps = {}
             st.session_state.test_started = True
             st.rerun()
 
     else:
         top_c1, top_c2 = st.columns([3, 1])
         deck = st.session_state.get("quiz_deck", [])
-        top_c1.info(f"⏱️ 테스트 진행 중! 총 **{len(deck)}문제** (문항별 개별 인지 시간 측정 중)")
+        top_c1.info(f"⏱️ 테스트 진행 중! 총 **{len(deck)}문제** (선지 선택·입력 시각을 문항별로 정밀 기록 중)")
         if top_c2.button("⏹️ 테스트 중단 / 다시 설정"):
             st.session_state.test_started = False
             st.rerun()
@@ -752,8 +691,6 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
                         st.session_state.mc_choices[cache_key] = options
 
             with st.container(border=True):
-                raw_times_json = st.text_input("PER_ITEM_TIMES_HIDDEN", value="", key="per_item_times_box")
-
                 user_responses = []
                 for idx, item in enumerate(deck, 1):
                     w = item["word"]
@@ -779,47 +716,83 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
                     if is_mc_mode:
                         cache_key = f"{'P5' if is_part5_mode else 'STD'}_{w}"
                         opts = st.session_state.mc_choices.get(cache_key, [w if is_part5_mode else item["meaning"]])
-                        selected_opt = st.radio("정답 선택:", opts, index=None, key=f"mc_{idx}_{cache_key}")
+                        selected_opt = st.radio(
+                            "정답 선택:",
+                            opts,
+                            index=None,
+                            key=f"mc_{idx}_{cache_key}",
+                            on_change=record_question_timestamp,
+                            args=(idx,)
+                        )
                         user_responses.append((item, selected_opt or "", selected_opt or ""))
                     else:
                         if is_part5_mode:
-                            ans_word = st.text_input(f"Q{idx} 알맞은 영어 단어 입력", key=f"p5_{idx}_{w}")
+                            ans_word = st.text_input(
+                                f"Q{idx} 알맞은 영어 단어 입력",
+                                key=f"p5_{idx}_{w}",
+                                on_change=record_question_timestamp,
+                                args=(idx,)
+                            )
                             user_responses.append((item, ans_word.strip(), item["meaning"]))
                         elif not is_lc_mode:
-                            ans_meaning = st.text_input(f"Q{idx} 한글 뜻 입력", key=f"rc_sub_{idx}_{w}")
+                            ans_meaning = st.text_input(
+                                f"Q{idx} 한글 뜻 입력",
+                                key=f"rc_sub_{idx}_{w}",
+                                on_change=record_question_timestamp,
+                                args=(idx,)
+                            )
                             user_responses.append((item, w, ans_meaning.strip()))
                         else:
                             c1, c2 = st.columns(2)
-                            ans_spell = c1.text_input(f"Q{idx} 들리는 영어 단어(스펠링)", key=f"lc_sp_{idx}_{w}")
-                            ans_meaning = c2.text_input(f"Q{idx} 단어의 한글 뜻", key=f"lc_mn_{idx}_{w}")
+                            ans_spell = c1.text_input(
+                                f"Q{idx} 들리는 영어 단어(스펠링)",
+                                key=f"lc_sp_{idx}_{w}",
+                                on_change=record_question_timestamp,
+                                args=(idx,)
+                            )
+                            ans_meaning = c2.text_input(
+                                f"Q{idx} 단어의 한글 뜻",
+                                key=f"lc_mn_{idx}_{w}",
+                                on_change=record_question_timestamp,
+                                args=(idx,)
+                            )
                             user_responses.append((item, ans_spell.strip(), ans_meaning.strip()))
                     st.divider()
 
                 grade_btn = st.button("💯 답안 제출 및 채점하기", type="primary", use_container_width=True)
 
-            enable_quiz_tracking_and_keyboard(len(deck), is_mc_mode)
+            if not is_mc_mode:
+                enable_quiz_enter_navigation()
 
             if grade_btn:
-                total_elapsed = max(time.time() - st.session_state.get("quiz_start_time", time.time()), 1.0)
-                fallback_sec = round(total_elapsed / len(deck), 1)
+                submit_time = time.time()
+                start_time = st.session_state.get("quiz_start_time", submit_time)
+                ts_dict = st.session_state.get("q_timestamps", {})
 
+                # 각 문항별 개별 소요 시간(초) 계산:
+                # 1번 선지 선택 시각 - 시작 시각 = 1번 소요 시간
+                # 2번 선지 선택 시각 - 1번 선지 선택 시각 = 2번 소요 시간 ...
                 item_secs = []
-                try:
-                    parsed = json.loads(raw_times_json)
-                    if isinstance(parsed, list) and len(parsed) == len(deck):
-                        item_secs = [max(float(s), 0.5) for s in parsed]
-                except Exception:
-                    pass
+                prev_t = start_time
+                for idx in range(1, len(deck) + 1):
+                    if idx in ts_dict and ts_dict[idx] >= prev_t:
+                        diff = round(max(ts_dict[idx] - prev_t, 0.3), 1)
+                        prev_t = ts_dict[idx]
+                    else:
+                        # 미응답 등으로 개별 클릭 시각이 없는 문항은 남은 시간을 잔여 문항 수로 배분
+                        rem_questions = max(len(deck) - idx + 1, 1)
+                        diff = round(max((submit_time - prev_t) / rem_questions, 0.3), 1)
+                        prev_t = min(prev_t + diff, submit_time)
+                    item_secs.append(diff)
 
-                if not item_secs:
-                    item_secs = [fallback_sec] * len(deck)
-
-                tested_prev = analyzed_df[analyzed_df["attempts"] >= 1]
-                user_baseline_sec = round(float(tested_prev["avg_response_sec"].mean()), 1) if not tested_prev.empty else round(sum(item_secs) / len(item_secs), 1)
+                # 현재 테스트에서 소요된 문항별 시간의 평균 도출
+                current_test_avg = round(sum(item_secs) / len(item_secs), 1)
 
                 today_str = datetime.now().strftime("%Y-%m-%d")
                 new_logs = []
                 correct_cnt = 0
+
+                st.info(f"📊 **이번 테스트 문항 평균 인지 시간: {current_test_avg}초** (이 시간보다 오래 걸린 단어는 복습 우선순위가 올라갑니다)")
 
                 for (item, u_spell, u_meaning), q_sec in zip(user_responses, item_secs):
                     w = item["word"]
@@ -838,30 +811,33 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
                             meaning_ok = bool(u_meaning and u_meaning in m)
                             is_correct = 1 if (spell_ok and meaning_ok) else 0
 
+                    is_slow = q_sec > current_test_avg
+
                     if is_correct:
                         correct_cnt += 1
-                        if q_sec > user_baseline_sec:
-                            speed_note = f"🐢 평균({user_baseline_sec}초)보다 지연됨 → 복습 우선 노출 반영"
+                        if is_slow:
+                            st.warning(f"⭕ **{w}** ({m}): 정답이지만 시간 지연 (**{q_sec}초** > 이번 평균 {current_test_avg}초) → **인지 보완을 위해 복습 우선 노출 반영!**")
                         else:
-                            speed_note = f"⚡ 평균({user_baseline_sec}초) 이내 빠른 인출!"
-                        st.success(f"⭕ **{w}** ({m}): 정답! (**{q_sec}초** · {speed_note})")
+                            st.success(f"⭕ **{w}** ({m}): 정답! (**{q_sec}초** · 이번 평균 {current_test_avg}초 이내 빠른 인지)")
                     else:
                         words_df.loc[words_df["word"] == w, "wrong_count"] += 1
                         hint_msg = f"💡 메모 힌트: \"{item['last_memo']}\"" if item["last_memo"] else "저장된 메모 없음"
                         st.error(f"❌ **{w}** ({m}): 오답 (**{q_sec}초**) | {hint_msg}")
 
+                    # 정답이더라도 평균보다 오래 걸렸으면 복습 가중치(understanding=2)로 기록하여 다음 출제 빈도 상향
+                    recorded_und = 2 if (is_correct and is_slow) else 3
+
                     new_logs.append({
                         "date": today_str, "word": w, "part_of_speech": item["part_of_speech"],
                         "minutes": q_min, "response_sec": q_sec,
-                        "quiz_result": is_correct, "understanding": 3, "memo": item["last_memo"]
+                        "quiz_result": is_correct, "understanding": recorded_und, "memo": item["last_memo"]
                     })
 
                 logs_df = pd.concat([logs_df, pd.DataFrame(new_logs)], ignore_index=True)
                 save_data(words_df, logs_df, current_user)
                 st.session_state.test_started = False
                 st.balloons()
-                avg_this_test = round(sum(item_secs) / len(item_secs), 1)
-                st.subheader(f"채점 완료! {len(deck)}문제 중 {correct_cnt}개 정답 ({round(correct_cnt/len(deck)*100, 1)}% · 문항 평균 {avg_this_test}초)")
+                st.subheader(f"채점 완료! {len(deck)}문제 중 {correct_cnt}개 정답 ({round(correct_cnt/len(deck)*100, 1)}% · 이번 테스트 평균 {current_test_avg}초)")
 
 # ---------------------------------------------------------
 # 5. RECORDS (날짜별 학습한 단어 · 시험 본 단어 · 정답 수 상세 기록 창)

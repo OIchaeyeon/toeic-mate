@@ -34,22 +34,48 @@ components.html(
     height=0,
 )
 
-def apply_custom_font_size(scale_label: str):
-    """사이드바에서 선택한 글씨 크기 배율을 전체 앱 UI에 반영"""
-    scale_map = {
-        "보통 (100%)": 1.0,
-        "크게 (115%)": 1.15,
-        "매우 크게 (130%)": 1.30,
+def apply_custom_font_style(size_label: str, font_family_label: str):
+    """레이아웃(여백/박스)은 그대로 유지하고 순수 텍스트 글자 크기(px)와 글꼴만 변경"""
+    size_map = {
+        "작게 (14px)": 14,
+        "보통 (16px)": 16,
+        "크게 (18px)": 18,
+        "아주 크게 (20px)": 20,
     }
-    ratio = scale_map.get(scale_label, 1.0)
+    family_map = {
+        "기본 산세리프 (깔끔함)": "sans-serif",
+        "고딕체 (Pretendard / 맑은 고딕)": "'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif",
+        "명조체 (지문 가독성)": "'Noto Serif KR', 'Batang', Georgia, serif",
+    }
+    px = size_map.get(size_label, 16)
+    ff = family_map.get(font_family_label, "sans-serif")
+
     st.markdown(
         f"""
         <style>
-        html, body, [class*="css"] {{
-            font-size: {round(16 * ratio, 1)}px !important;
+        /* 전체 레이아웃(html/body)은 건드리지 않고 순수 텍스트 요소만 px 단위로 조절 */
+        .stMarkdown p,
+        .stMarkdown li,
+        .stRadio div[role="radiogroup"] label p,
+        .stTextInput input,
+        .stSelectbox div[data-baseweb="select"] span,
+        .stAlert p,
+        .stCaption {{
+            font-size: {px}px !important;
+            font-family: {ff} !important;
+            line-height: 1.6 !important;
         }}
-        .stMarkdown p, .stRadio label, .stTextInput input, .stSelectbox div {{
-            font-size: {round(1.0 * ratio, 2)}rem !important;
+        h1 {{
+            font-size: {px + 14}px !important;
+            font-family: {ff} !important;
+        }}
+        h2 {{
+            font-size: {px + 8}px !important;
+            font-family: {ff} !important;
+        }}
+        h3, h4 {{
+            font-size: {px + 4}px !important;
+            font-family: {ff} !important;
         }}
         </style>
         """,
@@ -155,7 +181,6 @@ def enable_quiz_tracking_and_keyboard(num_questions: int, is_mc_mode: bool):
             const numQ = {num_questions};
             const isMC = {'true' if is_mc_mode else 'false'};
 
-            // 숨겨진 시간 기록용 input 찾기
             const timeStorageInput = doc.querySelector('input[aria-label="PER_ITEM_TIMES_HIDDEN"]');
             if (timeStorageInput) {{
                 timeStorageInput.closest('div[data-testid="stTextInput"]').style.display = 'none';
@@ -185,10 +210,8 @@ def enable_quiz_tracking_and_keyboard(num_questions: int, is_mc_mode: bool):
                 }}
             }}
 
-            // 객관식 라디오 버튼 클릭 시 해당 문항 시간 누적
             if (isMC) {{
                 const radioGroups = Array.from(doc.querySelectorAll('div[role="radiogroup"]'));
-                // 상단 설정 라디오 2개를 제외한 퀴즈 문항 라디오 그룹만 선택
                 const qRadios = radioGroups.slice(2);
                 qRadios.forEach((grp, idx) => {{
                     if (grp.dataset.timeBound === "true") return;
@@ -199,7 +222,6 @@ def enable_quiz_tracking_and_keyboard(num_questions: int, is_mc_mode: bool):
                 }});
             }}
 
-            // 주관식 입력칸 포커스 추적 + Enter 이동
             const allTextInputs = Array.from(doc.querySelectorAll('input[type="text"]'));
             const quizInputs = allTextInputs.filter(el => {{
                 const label = el.getAttribute("aria-label") || "";
@@ -247,7 +269,6 @@ def enable_quiz_tracking_and_keyboard(num_questions: int, is_mc_mode: bool):
                 }});
             }}
 
-            // 제출 버튼 클릭 직전 마지막 활성 문항 시간 최종 기록
             const buttons = Array.from(doc.querySelectorAll("button"));
             const submitBtn = buttons.find(b => b.innerText.includes("답안 제출 및 채점하기"));
             if (submitBtn && submitBtn.dataset.timeBound !== "true") {{
@@ -351,13 +372,19 @@ menu = st.sidebar.radio(
 st.sidebar.markdown("---")
 avail_min = st.sidebar.slider("⏱️ 자투리 시간 설정 (분)", min_value=1, max_value=30, value=10)
 
-# 사용자 요청 반영: 글씨 크기 설정 옵션
-font_choice = st.sidebar.select_slider(
-    "🔠 화면 글씨 크기 설정",
-    options=["보통 (100%)", "크게 (115%)", "매우 크게 (130%)"],
-    value="보통 (100%)"
-)
-apply_custom_font_size(font_choice)
+# 레이아웃 확대 없이 순수 글자 크기 & 글꼴 설정
+with st.sidebar.expander("🔠 글씨 크기 및 폰트 설정", expanded=True):
+    font_size_choice = st.select_slider(
+        "글자 크기",
+        options=["작게 (14px)", "보통 (16px)", "크게 (18px)", "아주 크게 (20px)"],
+        value="보통 (16px)"
+    )
+    font_family_choice = st.selectbox(
+        "글꼴 스타일",
+        ["기본 산세리프 (깔끔함)", "고딕체 (Pretendard / 맑은 고딕)", "명조체 (지문 가독성)"],
+        index=0
+    )
+apply_custom_font_style(font_size_choice, font_family_choice)
 
 # 사이드바 하단: 개인 데이터 백업(다운로드) 및 복원(업로드)
 with st.sidebar.expander("💾 내 데이터 백업 / 복원"):
@@ -459,7 +486,7 @@ if menu == "🏠 HOME (기억 정착 & 성장 그래프)":
             st.bar_chart(pos_perf.set_index("품사"))
 
 # ---------------------------------------------------------
-# 2. VOCAB (Enter 키 커서 점프 & 단어장 크기 조절 기능 추가)
+# 2. VOCAB (Enter 키 커서 점프 & 단어장 크기 조절 기능)
 # ---------------------------------------------------------
 elif menu == "📖 VOCAB (빠른 단어 추가 · 수정 · 삭제)":
     st.title(f"📖 {display_name} 님의 전용 단어장")
@@ -532,7 +559,6 @@ elif menu == "📖 VOCAB (빠른 단어 추가 · 수정 · 삭제)":
                 st.error(msg_text)
 
     st.markdown("---")
-    # 사용자 요청 반영: 단어장 크기(높이) 조절 슬라이더 추가
     vh1, vh2 = st.columns([2.5, 1.5])
     with vh1:
         st.subheader(f"📋 등록된 단어장 목록 (총 {len(words_df)}개)")
@@ -726,7 +752,6 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
                         st.session_state.mc_choices[cache_key] = options
 
             with st.container(border=True):
-                # JavaScript가 각 문항별 소요 시간(초) 배열을 기록할 숨겨진 필드
                 raw_times_json = st.text_input("PER_ITEM_TIMES_HIDDEN", value="", key="per_item_times_box")
 
                 user_responses = []
@@ -778,7 +803,6 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
                 total_elapsed = max(time.time() - st.session_state.get("quiz_start_time", time.time()), 1.0)
                 fallback_sec = round(total_elapsed / len(deck), 1)
 
-                # 문항별 개별 소요 시간 배열 파싱
                 item_secs = []
                 try:
                     parsed = json.loads(raw_times_json)
@@ -790,7 +814,6 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
                 if not item_secs:
                     item_secs = [fallback_sec] * len(deck)
 
-                # 현재 사용자의 기존 평균 문항 인지 시간 계산 (비교 기준)
                 tested_prev = analyzed_df[analyzed_df["attempts"] >= 1]
                 user_baseline_sec = round(float(tested_prev["avg_response_sec"].mean()), 1) if not tested_prev.empty else round(sum(item_secs) / len(item_secs), 1)
 

@@ -1,6 +1,7 @@
 import io
 import os
 import re
+import json
 import time
 import random
 import streamlit as st
@@ -20,6 +21,40 @@ from analyze import analyze_performance
 from smart_deck import create_smart_deck
 
 st.set_page_config(page_title="TOEIC Mate - 장기 기억 학습 시스템", page_icon="📚", layout="wide")
+
+# 크롬 자동 번역으로 인한 React removeChild 충돌 방지
+components.html(
+    """
+    <script>
+    const htmlEl = window.parent.document.documentElement;
+    htmlEl.setAttribute('translate', 'no');
+    htmlEl.classList.add('notranslate');
+    </script>
+    """,
+    height=0,
+)
+
+def apply_custom_font_size(scale_label: str):
+    """사이드바에서 선택한 글씨 크기 배율을 전체 앱 UI에 반영"""
+    scale_map = {
+        "보통 (100%)": 1.0,
+        "크게 (115%)": 1.15,
+        "매우 크게 (130%)": 1.30,
+    }
+    ratio = scale_map.get(scale_label, 1.0)
+    st.markdown(
+        f"""
+        <style>
+        html, body, [class*="css"] {{
+            font-size: {round(16 * ratio, 1)}px !important;
+        }}
+        .stMarkdown p, .stRadio label, .stTextInput input, .stSelectbox div {{
+            font-size: {round(1.0 * ratio, 2)}rem !important;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 def guess_part_of_speech(word: str) -> str:
     w = word.strip().lower()
@@ -107,52 +142,121 @@ def enable_keyboard_flow():
         height=0,
     )
 
-def enable_quiz_keyboard_flow():
-    """주관식 퀴즈 입력창에서 Enter를 누르면 제출되지 않고 다음 문제 칸으로 이동, 마지막 문제에서 Enter 시 채점 제출"""
+def enable_quiz_tracking_and_keyboard(num_questions: int, is_mc_mode: bool):
+    """
+    1) 문항별 개별 인지 시간(초)을 브라우저에서 정밀 측정해 숨겨진 입력칸(per_item_times_json)에 실시간 기록
+    2) 주관식 모드에서 Enter 키를 누르면 다음 문제 칸으로 이동하고 마지막 문제에서 Enter 시 채점 제출
+    """
     components.html(
-        """
+        f"""
         <script>
         const doc = window.parent.document;
-        setTimeout(() => {
+        setTimeout(() => {{
+            const numQ = {num_questions};
+            const isMC = {'true' if is_mc_mode else 'false'};
+
+            // 숨겨진 시간 기록용 input 찾기
+            const timeStorageInput = doc.querySelector('input[aria-label="PER_ITEM_TIMES_HIDDEN"]');
+            if (timeStorageInput) {{
+                timeStorageInput.closest('div[data-testid="stTextInput"]').style.display = 'none';
+            }}
+
+            if (!window.parent._quizTimers || window.parent._quizTimers.length !== numQ) {{
+                window.parent._quizTimers = new Array(numQ).fill(0);
+                window.parent._activeQIdx = 0;
+                window.parent._lastSwitchTime = performance.now();
+            }}
+
+            function flushTime(nextIdx) {{
+                const now = performance.now();
+                const cur = window.parent._activeQIdx;
+                if (cur >= 0 && cur < numQ) {{
+                    window.parent._quizTimers[cur] += (now - window.parent._lastSwitchTime) / 1000.0;
+                }}
+                window.parent._lastSwitchTime = now;
+                if (nextIdx !== null && nextIdx >= 0 && nextIdx < numQ) {{
+                    window.parent._activeQIdx = nextIdx;
+                }}
+                if (timeStorageInput) {{
+                    const rounded = window.parent._quizTimers.map(v => Math.max(0.5, Number(v.toFixed(1))));
+                    const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+                    nativeSetter.call(timeStorageInput, JSON.stringify(rounded));
+                    timeStorageInput.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                }}
+            }}
+
+            // 객관식 라디오 버튼 클릭 시 해당 문항 시간 누적
+            if (isMC) {{
+                const radioGroups = Array.from(doc.querySelectorAll('div[role="radiogroup"]'));
+                // 상단 설정 라디오 2개를 제외한 퀴즈 문항 라디오 그룹만 선택
+                const qRadios = radioGroups.slice(2);
+                qRadios.forEach((grp, idx) => {{
+                    if (grp.dataset.timeBound === "true") return;
+                    grp.dataset.timeBound = "true";
+                    grp.addEventListener("click", () => {{
+                        flushTime(idx + 1 < numQ ? idx + 1 : idx);
+                    }}, true);
+                }});
+            }}
+
+            // 주관식 입력칸 포커스 추적 + Enter 이동
             const allTextInputs = Array.from(doc.querySelectorAll('input[type="text"]'));
-            const quizInputs = allTextInputs.filter(el => {
+            const quizInputs = allTextInputs.filter(el => {{
                 const label = el.getAttribute("aria-label") || "";
                 return label.includes("한글 뜻 입력") ||
                        label.includes("알맞은 영어 단어 입력") ||
                        label.includes("들리는 영어 단어(스펠링)") ||
                        label.includes("단어의 한글 뜻");
-            });
+            }});
 
-            if (quizInputs.length > 0) {
-                // 테스트 시작 직후 아직 포커스가 없으면 1번 문제 칸으로 자동 포커스
+            if (quizInputs.length > 0) {{
                 const hasEmptyAll = quizInputs.every(el => !el.value);
-                if (hasEmptyAll && doc.activeElement.tagName !== 'INPUT') {
+                if (hasEmptyAll && doc.activeElement.tagName !== 'INPUT') {{
                     quizInputs[0].focus();
-                }
+                }}
 
-                quizInputs.forEach((input, idx) => {
-                    if (input.dataset.quizEnterBound === "true") return;
-                    input.dataset.quizEnterBound = "true";
+                quizInputs.forEach((input, idx) => {{
+                    const label = input.getAttribute("aria-label") || "";
+                    const match = label.match(/^Q(\\d+)/);
+                    const qIdx = match ? (parseInt(match[1], 10) - 1) : Math.min(idx, numQ - 1);
 
-                    input.addEventListener("keydown", function(e) {
-                        if (e.key === "Enter") {
+                    if (input.dataset.quizBound === "true") return;
+                    input.dataset.quizBound = "true";
+
+                    input.addEventListener("focus", () => {{
+                        flushTime(qIdx);
+                    }});
+
+                    input.addEventListener("keydown", function(e) {{
+                        if (e.key === "Enter") {{
                             e.preventDefault();
                             e.stopPropagation();
-                            if (idx < quizInputs.length - 1) {
+                            if (idx < quizInputs.length - 1) {{
                                 quizInputs[idx + 1].focus();
-                            } else {
+                            }} else {{
+                                flushTime(qIdx);
                                 input.blur();
-                                setTimeout(() => {
+                                setTimeout(() => {{
                                     const buttons = Array.from(doc.querySelectorAll("button"));
                                     const submitBtn = buttons.find(b => b.innerText.includes("답안 제출 및 채점하기"));
                                     if (submitBtn) submitBtn.click();
-                                }, 80);
-                            }
-                        }
-                    }, true);
-                });
-            }
-        }, 150);
+                                }}, 100);
+                            }}
+                        }}
+                    }}, true);
+                }});
+            }}
+
+            // 제출 버튼 클릭 직전 마지막 활성 문항 시간 최종 기록
+            const buttons = Array.from(doc.querySelectorAll("button"));
+            const submitBtn = buttons.find(b => b.innerText.includes("답안 제출 및 채점하기"));
+            if (submitBtn && submitBtn.dataset.timeBound !== "true") {{
+                submitBtn.dataset.timeBound = "true";
+                submitBtn.addEventListener("mousedown", () => {{
+                    flushTime(null);
+                }}, true);
+            }}
+        }}, 150);
         </script>
         """,
         height=0,
@@ -247,6 +351,14 @@ menu = st.sidebar.radio(
 st.sidebar.markdown("---")
 avail_min = st.sidebar.slider("⏱️ 자투리 시간 설정 (분)", min_value=1, max_value=30, value=10)
 
+# 사용자 요청 반영: 글씨 크기 설정 옵션
+font_choice = st.sidebar.select_slider(
+    "🔠 화면 글씨 크기 설정",
+    options=["보통 (100%)", "크게 (115%)", "매우 크게 (130%)"],
+    value="보통 (100%)"
+)
+apply_custom_font_size(font_choice)
+
 # 사이드바 하단: 개인 데이터 백업(다운로드) 및 복원(업로드)
 with st.sidebar.expander("💾 내 데이터 백업 / 복원"):
     st.download_button(
@@ -283,7 +395,7 @@ with st.sidebar.expander("💾 내 데이터 백업 / 복원"):
 # ---------------------------------------------------------
 if menu == "🏠 HOME (기억 정착 & 성장 그래프)":
     st.title(f"📚 {display_name} 님의 장기 기억 & 성장 대시보드")
-    st.caption("날짜별 학습 추이 · 인지 응답 속도 · 품사별 취약점을 한눈에 확인하세요.")
+    st.caption("날짜별 학습 추이 · 문항별 인지 응답 속도 · 품사별 취약점을 한눈에 확인하세요.")
 
     total_words = len(words_df)
     quiz_logs = logs_df.dropna(subset=["quiz_result"]).copy()
@@ -294,7 +406,7 @@ if menu == "🏠 HOME (기억 정착 & 성장 그래프)":
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("전체 어휘 수", f"{total_words}개")
     c2.metric("누적 정답률", f"{my_acc}%")
-    c3.metric("평균 인지 응답 시간", f"{avg_sec}초")
+    c3.metric("평균 문항 인지 시간", f"{avg_sec}초")
     c4.metric("장기 기억 정착 단어", f"{mastered_cnt}개")
 
     st.markdown("---")
@@ -347,7 +459,7 @@ if menu == "🏠 HOME (기억 정착 & 성장 그래프)":
             st.bar_chart(pos_perf.set_index("품사"))
 
 # ---------------------------------------------------------
-# 2. VOCAB (Enter 키 커서 점프 & 마지막 Enter 시 즉시 저장)
+# 2. VOCAB (Enter 키 커서 점프 & 단어장 크기 조절 기능 추가)
 # ---------------------------------------------------------
 elif menu == "📖 VOCAB (빠른 단어 추가 · 수정 · 삭제)":
     st.title(f"📖 {display_name} 님의 전용 단어장")
@@ -420,13 +532,19 @@ elif menu == "📖 VOCAB (빠른 단어 추가 · 수정 · 삭제)":
                 st.error(msg_text)
 
     st.markdown("---")
-    st.subheader(f"📋 등록된 단어장 목록 (총 {len(words_df)}개)")
-    st.caption("셀을 더블클릭해 바로 수정하고, 왼쪽 체크박스를 선택한 뒤 휴지통(Delete)을 누르면 삭제됩니다.")
+    # 사용자 요청 반영: 단어장 크기(높이) 조절 슬라이더 추가
+    vh1, vh2 = st.columns([2.5, 1.5])
+    with vh1:
+        st.subheader(f"📋 등록된 단어장 목록 (총 {len(words_df)}개)")
+        st.caption("셀을 더블클릭해 바로 수정하고, 왼쪽 체크박스를 선택한 뒤 휴지통(Delete)을 누르면 삭제됩니다.")
+    with vh2:
+        table_height = st.slider("📏 단어장 표 높이 조절 (px)", min_value=300, max_value=900, value=550, step=50)
 
     edited_df = st.data_editor(
         words_df,
         num_rows="dynamic",
         use_container_width=True,
+        height=table_height,
         key="inline_word_editor"
     )
 
@@ -521,11 +639,11 @@ elif menu == "🎓 STUDY (학습 모드)":
                 st.success("학습 내용과 메모가 저장되었습니다!")
 
 # ---------------------------------------------------------
-# 4. TEST (테스트 시작 버튼 + 주관식 Enter 다음 문제 이동 + 인지 응답 측정)
+# 4. TEST (문항별 개별 인지 시간 정밀 측정 + 평균 대비 지연 단어 우선 노출)
 # ---------------------------------------------------------
 elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
     st.title("📝 맞춤형 스피드 덱 시험 모드")
-    st.caption("주관식 모드에서는 각 문제에서 **Enter**를 누르면 바로 다음 문제 칸으로 이동하며, 마지막 문제에서 **Enter**를 누르면 채점됩니다!")
+    st.caption("각 문제를 푸는 개별 시간(초)을 측정하여, **평균보다 오래 걸린 단어**를 다음 시험에서 더 자주 노출시킵니다!")
 
     col_t1, col_t2 = st.columns(2)
     with col_t1:
@@ -555,7 +673,7 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
 
     if not st.session_state.test_started:
         st.markdown("---")
-        st.info("설정을 확인한 뒤 아래 버튼을 누르면 문제가 출제되며 타이머가 시작됩니다.")
+        st.info("설정을 확인한 뒤 아래 버튼을 누르면 문제가 출제되며 문항별 타이머가 시작됩니다.")
         if st.button("🚀 테스트 시작하기", type="primary", use_container_width=True):
             deck, est_time = create_smart_deck(analyzed_df, available_minutes=float(avail_min))
             st.session_state.quiz_deck = deck
@@ -569,7 +687,7 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
     else:
         top_c1, top_c2 = st.columns([3, 1])
         deck = st.session_state.get("quiz_deck", [])
-        top_c1.info(f"⏱️ 테스트 진행 중! 총 **{len(deck)}문제** (예상 소요: {st.session_state.get('est_time', 0)}분)")
+        top_c1.info(f"⏱️ 테스트 진행 중! 총 **{len(deck)}문제** (문항별 개별 인지 시간 측정 중)")
         if top_c2.button("⏹️ 테스트 중단 / 다시 설정"):
             st.session_state.test_started = False
             st.rerun()
@@ -607,8 +725,10 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
                         random.shuffle(options)
                         st.session_state.mc_choices[cache_key] = options
 
-            # 일반 container를 사용해 Enter 시 조기 제출을 막고, JavaScript로 다음 문제 커서 이동 제어
             with st.container(border=True):
+                # JavaScript가 각 문항별 소요 시간(초) 배열을 기록할 숨겨진 필드
+                raw_times_json = st.text_input("PER_ITEM_TIMES_HIDDEN", value="", key="per_item_times_box")
+
                 user_responses = []
                 for idx, item in enumerate(deck, 1):
                     w = item["word"]
@@ -652,21 +772,36 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
 
                 grade_btn = st.button("💯 답안 제출 및 채점하기", type="primary", use_container_width=True)
 
-            if not is_mc_mode:
-                enable_quiz_keyboard_flow()
+            enable_quiz_tracking_and_keyboard(len(deck), is_mc_mode)
 
             if grade_btn:
                 total_elapsed = max(time.time() - st.session_state.get("quiz_start_time", time.time()), 1.0)
-                per_item_sec = round(total_elapsed / len(deck), 1)
-                per_item_min = max(round((total_elapsed / 60) / len(deck), 2), 0.1)
+                fallback_sec = round(total_elapsed / len(deck), 1)
+
+                # 문항별 개별 소요 시간 배열 파싱
+                item_secs = []
+                try:
+                    parsed = json.loads(raw_times_json)
+                    if isinstance(parsed, list) and len(parsed) == len(deck):
+                        item_secs = [max(float(s), 0.5) for s in parsed]
+                except Exception:
+                    pass
+
+                if not item_secs:
+                    item_secs = [fallback_sec] * len(deck)
+
+                # 현재 사용자의 기존 평균 문항 인지 시간 계산 (비교 기준)
+                tested_prev = analyzed_df[analyzed_df["attempts"] >= 1]
+                user_baseline_sec = round(float(tested_prev["avg_response_sec"].mean()), 1) if not tested_prev.empty else round(sum(item_secs) / len(item_secs), 1)
 
                 today_str = datetime.now().strftime("%Y-%m-%d")
                 new_logs = []
                 correct_cnt = 0
 
-                for item, u_spell, u_meaning in user_responses:
+                for (item, u_spell, u_meaning), q_sec in zip(user_responses, item_secs):
                     w = item["word"]
                     m = item["meaning"]
+                    q_min = max(round(q_sec / 60.0, 2), 0.1)
 
                     if is_part5_mode:
                         is_correct = 1 if (u_spell.lower() == w.lower()) else 0
@@ -682,16 +817,19 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
 
                     if is_correct:
                         correct_cnt += 1
-                        speed_note = "⚡ 빠른 인출!" if per_item_sec <= 7.0 else "🐢 응답 지연 (복습 우선순위 반영)"
-                        st.success(f"⭕ **{w}** ({m}): 정답! ({per_item_sec}초 · {speed_note})")
+                        if q_sec > user_baseline_sec:
+                            speed_note = f"🐢 평균({user_baseline_sec}초)보다 지연됨 → 복습 우선 노출 반영"
+                        else:
+                            speed_note = f"⚡ 평균({user_baseline_sec}초) 이내 빠른 인출!"
+                        st.success(f"⭕ **{w}** ({m}): 정답! (**{q_sec}초** · {speed_note})")
                     else:
                         words_df.loc[words_df["word"] == w, "wrong_count"] += 1
                         hint_msg = f"💡 메모 힌트: \"{item['last_memo']}\"" if item["last_memo"] else "저장된 메모 없음"
-                        st.error(f"❌ **{w}** ({m}): 오답 | {hint_msg}")
+                        st.error(f"❌ **{w}** ({m}): 오답 (**{q_sec}초**) | {hint_msg}")
 
                     new_logs.append({
                         "date": today_str, "word": w, "part_of_speech": item["part_of_speech"],
-                        "minutes": per_item_min, "response_sec": per_item_sec,
+                        "minutes": q_min, "response_sec": q_sec,
                         "quiz_result": is_correct, "understanding": 3, "memo": item["last_memo"]
                     })
 
@@ -699,7 +837,8 @@ elif menu == "📝 TEST (RC · Part5 문맥 · LC 퀴즈)":
                 save_data(words_df, logs_df, current_user)
                 st.session_state.test_started = False
                 st.balloons()
-                st.subheader(f"채점 완료! {len(deck)}문제 중 {correct_cnt}개 정답 ({round(correct_cnt/len(deck)*100, 1)}% · 문항당 {per_item_sec}초)")
+                avg_this_test = round(sum(item_secs) / len(item_secs), 1)
+                st.subheader(f"채점 완료! {len(deck)}문제 중 {correct_cnt}개 정답 ({round(correct_cnt/len(deck)*100, 1)}% · 문항 평균 {avg_this_test}초)")
 
 # ---------------------------------------------------------
 # 5. RECORDS (날짜별 학습한 단어 · 시험 본 단어 · 정답 수 상세 기록 창)
@@ -714,7 +853,6 @@ elif menu == "📅 RECORDS (학습 · 시험 기록)":
         today_str = datetime.now().strftime("%Y-%m-%d")
         all_dates = sorted(logs_df["date"].dropna().unique().tolist(), reverse=True)
 
-        # 1) 오늘의 학습/시험 요약 카드
         today_all = logs_df[logs_df["date"] == today_str]
         today_studied = today_all[today_all["quiz_result"].isna()]
         today_tested = today_all[today_all["quiz_result"].notna()].copy()
@@ -729,8 +867,6 @@ elif menu == "📅 RECORDS (학습 · 시험 기록)":
         sc4.metric("오늘 시험 정답률", f"{today_rate}%")
 
         st.markdown("---")
-
-        # 2) 전체 날짜별 요약 테이블
         st.subheader("📊 전체 날짜별 요약 기록표")
         summary_rows = []
         for d in all_dates:
@@ -754,8 +890,6 @@ elif menu == "📅 RECORDS (학습 · 시험 기록)":
         st.dataframe(summary_df, use_container_width=True, hide_index=True)
 
         st.markdown("---")
-
-        # 3) 특정 날짜 선택 시 해당 날짜에 학습/시험 본 단어 상세 내역 조회
         st.subheader("🔍 날짜별 상세 단어 기록 조회")
         selected_date = st.selectbox("조회할 날짜를 선택하세요", all_dates, index=0)
         day_logs = logs_df[logs_df["date"] == selected_date].copy()
@@ -771,7 +905,7 @@ elif menu == "📅 RECORDS (학습 · 시험 기록)":
                 meaning_map = dict(zip(words_df["word"], words_df["meaning"]))
                 d_test["뜻"] = d_test["word"].map(meaning_map).fillna("-")
                 show_test = d_test[["word", "part_of_speech", "뜻", "결과", "response_sec", "memo"]].iloc[::-1]
-                show_test.columns = ["단어", "품사", "뜻", "채점 결과", "응답 시간(초)", "메모"]
+                show_test.columns = ["단어", "품사", "뜻", "채점 결과", "개별 응답 시간(초)", "메모"]
                 st.dataframe(show_test, use_container_width=True, hide_index=True)
 
         with tab_d_study:

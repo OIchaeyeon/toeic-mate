@@ -1,9 +1,16 @@
 from datetime import datetime
 
 def create_smart_deck(analyzed_df, available_minutes=10.0):
-    """정답률 + 인지 응답 시간 + 사용자 이해도(1~5점) + 망각곡선을 반영한 맞춤형 덱"""
+    """정답률 + 문항별 개별 인지 응답 시간(평균 대비 지연) + 이해도 + 망각곡선을 반영한 맞춤형 덱"""
     today = datetime.now().date()
     review_cycles = [1, 3, 7, 30]
+
+    # 응시 기록이 있는 단어들의 '사용자 전체 평균 인지 시간(초)' 계산 (기록이 없으면 기본 6.0초)
+    tested_df = analyzed_df[analyzed_df["attempts"] >= 1]
+    if not tested_df.empty and tested_df["avg_response_sec"].mean() > 0:
+        user_avg_sec = float(tested_df["avg_response_sec"].mean())
+    else:
+        user_avg_sec = 6.0
 
     def calc_priority(row):
         score = 0
@@ -11,11 +18,13 @@ def create_smart_deck(analyzed_df, available_minutes=10.0):
         if row["attempts"] >= 1 and row["accuracy"] < 60.0:
             score += 50
 
-        # 2. 인지 응답 시간 8초 초과 지연 단어 복습 가중치
-        if row["attempts"] >= 1 and row["avg_response_sec"] > 8.0:
-            score += 25
+        # 2. 문항별 평균 인지 응답 시간이 '사용자 전체 평균 시간'보다 오래 걸린 단어 우선 노출
+        if row["attempts"] >= 1 and row["avg_response_sec"] > user_avg_sec:
+            # 평균보다 얼마나 더 오래 걸렸는지에 따라 가중치 차등 부여 (최대 +40점)
+            delay_ratio = (row["avg_response_sec"] - user_avg_sec) / max(user_avg_sec, 1.0)
+            score += min(int(20 + delay_ratio * 20), 40)
 
-        # 3. 사용자 이해도(1~5점) 반영: 낮을수록 자주 출제, 높을수록 출제 빈도 대폭 감소
+        # 3. 사용자 이해도(1~5점) 반영
         und = row.get("last_understanding", 3)
         if und == 1:
             score += 35

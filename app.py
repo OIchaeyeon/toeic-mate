@@ -317,8 +317,8 @@ if not st.session_state.current_user:
 
         with tab_signup:
             with st.form("signup_form"):
-                new_id = st.text_input("사용할 아이디 (2자 이상)", placeholder="예: chaeyoung")
-                new_name = st.text_input("닉네임 / 이름 (선택)", placeholder="예: 채영")
+                new_id = st.text_input("사용할 아이디 (2자 이상)", placeholder="예: chaeyeon")
+                new_name = st.text_input("닉네임 / 이름 (선택)", placeholder="예: 채연")
                 new_pw = st.text_input("비밀번호 (4자 이상)", type="password", placeholder="4자리 이상 입력")
                 new_pw_chk = st.text_input("비밀번호 확인", type="password", placeholder="비밀번호 다시 입력")
                 signup_submit = st.form_submit_button("계정 생성 및 시작하기", type="primary", use_container_width=True)

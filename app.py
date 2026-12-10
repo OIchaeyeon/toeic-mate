@@ -35,7 +35,7 @@ components.html(
 )
 
 def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str):
-    """전체 웹: iOS 미니멀 무드 + 사이드바 iOS 블루 네비게이션 / 학습지: 카드형 양면 교재"""
+    """전체 웹: iOS 미니멀 무드 + 사이드바 순수 버튼형 네비게이션 / 학습지: 카드형 양면 교재"""
     size_map = {
         "작게 (14px)": 14,
         "보통 (16px)": 16,
@@ -97,41 +97,41 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             font-weight: 600 !important;
         }}
 
-        /* 2. iOS 사이드바 & 라디오 불릿(동그라미) 제거 + #007AFF 블루 선택 스타일 */
+        /* 2. iOS 사이드바 & 순수 버튼형 메뉴 스타일 (라디오 불릿 원천 제거) */
         section[data-testid="stSidebar"] {{
-            background-color: rgba(255, 255, 255, 0.94) !important;
+            background-color: rgba(255, 255, 255, 0.96) !important;
             backdrop-filter: blur(20px) !important;
             border-right: 1px solid #E5E5EA !important;
         }}
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] {{
-            gap: 6px !important;
-        }}
-        /* 사이드바 라디오 동그라미 요소 완전히 숨김 */
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label > div:first-child {{
-            display: none !important;
-        }}
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label {{
+        section[data-testid="stSidebar"] .stButton > button {{
             width: 100% !important;
-            padding: 11px 16px !important;
+            justify-content: flex-start !important;
+            text-align: left !important;
             border-radius: 14px !important;
-            margin: 0 !important;
-            cursor: pointer !important;
-            transition: all 0.18s ease !important;
+            padding: 0.65rem 1rem !important;
+            margin-bottom: 2px !important;
             border: 1px solid transparent !important;
+            background-color: transparent !important;
+            color: #1D1D1F !important;
+            font-weight: 500 !important;
+            box-shadow: none !important;
         }}
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:hover {{
+        section[data-testid="stSidebar"] .stButton > button:hover {{
             background-color: #F2F2F7 !important;
+            color: #007AFF !important;
+            border-color: transparent !important;
         }}
-        /* 현재 선택된 메뉴: '학습지 꺼내기' 버튼과 동일한 #007AFF 블루 배경 + 흰색 글씨 */
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:has(input:checked),
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label[aria-checked="true"] {{
+        section[data-testid="stSidebar"] .stButton > button[kind="primary"] {{
             background-color: #007AFF !important;
+            color: #FFFFFF !important;
+            font-weight: 600 !important;
             box-shadow: 0 3px 12px rgba(0, 122, 255, 0.25) !important;
         }}
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:has(input:checked) p,
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label[aria-checked="true"] p,
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:has(input:checked) div,
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label[aria-checked="true"] div {{
+        section[data-testid="stSidebar"] .stButton > button[kind="primary"]:hover {{
+            background-color: #0066D6 !important;
+            color: #FFFFFF !important;
+        }}
+        section[data-testid="stSidebar"] .stButton > button[kind="primary"] p {{
             color: #FFFFFF !important;
             font-weight: 600 !important;
         }}
@@ -238,8 +238,8 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             border: 1px solid rgba(0, 0, 0, 0.05) !important;
         }}
 
-        /* 5. iOS 캡슐 버튼 */
-        .stButton > button {{
+        /* 5. 본문 영역 iOS 캡슐 버튼 */
+        .block-container .stButton > button {{
             border-radius: 980px !important;
             font-weight: 500 !important;
             padding: 0.45rem 1.25rem !important;
@@ -248,12 +248,12 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             color: #1D1D1F !important;
             transition: all 0.18s ease !important;
         }}
-        .stButton > button:hover {{
+        .block-container .stButton > button:hover {{
             background-color: #F2F2F7 !important;
             border-color: #007AFF !important;
             color: #007AFF !important;
         }}
-        .stButton > button[kind="primary"],
+        .block-container .stButton > button[kind="primary"],
         div[data-testid="stFormSubmitButton"] > button {{
             background-color: #007AFF !important;
             color: #FFFFFF !important;
@@ -262,8 +262,11 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             font-weight: 600 !important;
             box-shadow: 0 3px 12px rgba(0, 122, 255, 0.25) !important;
         }}
-        .stButton > button[kind="primary"]:hover {{
+        .block-container .stButton > button[kind="primary"]:hover {{
             background-color: #0066D6 !important;
+            color: #FFFFFF !important;
+        }}
+        .block-container .stButton > button[kind="primary"] p {{
             color: #FFFFFF !important;
         }}
 
@@ -730,18 +733,26 @@ if "nav_menu" not in st.session_state:
 
 st.sidebar.markdown("<h2 style='margin-bottom: 0.2rem;'>TOEIC Mate</h2>", unsafe_allow_html=True)
 st.sidebar.caption(f"User · {display_name} ({current_user})")
-if st.sidebar.button("로그아웃", use_container_width=True):
+if st.sidebar.button("로그아웃", key="sidebar_logout_btn", use_container_width=True):
     st.session_state.clear()
     st.rerun()
 
 st.sidebar.markdown("---")
-menu = st.sidebar.radio(
-    "MENU",
-    MENU_ITEMS,
-    index=MENU_ITEMS.index(st.session_state.nav_menu) if st.session_state.nav_menu in MENU_ITEMS else 1,
-    key="sidebar_radio_menu"
-)
-st.session_state.nav_menu = menu
+st.sidebar.caption("MENU")
+
+# ★ 라디오 동그라미(불릿)를 완전히 없앤 순수 iOS 파란색 버튼형 메뉴
+for idx, item_label in enumerate(MENU_ITEMS):
+    is_selected = (st.session_state.nav_menu == item_label)
+    if st.sidebar.button(
+        item_label,
+        key=f"nav_btn_{idx}",
+        type="primary" if is_selected else "secondary",
+        use_container_width=True,
+    ):
+        st.session_state.nav_menu = item_label
+        st.rerun()
+
+menu = st.session_state.nav_menu
 
 st.sidebar.markdown("---")
 avail_min = st.sidebar.slider("자투리 시간 / 학습지 분량 설정 (분)", min_value=2, max_value=20, value=6)

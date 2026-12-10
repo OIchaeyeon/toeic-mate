@@ -35,7 +35,7 @@ components.html(
 )
 
 def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str):
-    """전체 웹: iOS 미니멀 무드 유지 / 학습지: 무한 챕터 확장 서가 + 가독성 카드형 양면 교재"""
+    """전체 웹: iOS 미니멀 무드 + 사이드바 iOS 블루 네비게이션 / 학습지: 카드형 양면 교재"""
     size_map = {
         "작게 (14px)": 14,
         "보통 (16px)": 16,
@@ -97,19 +97,43 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             font-weight: 600 !important;
         }}
 
-        /* 2. iOS 사이드바 */
+        /* 2. iOS 사이드바 & 라디오 불릿(동그라미) 제거 + #007AFF 블루 선택 스타일 */
         section[data-testid="stSidebar"] {{
             background-color: rgba(255, 255, 255, 0.94) !important;
             backdrop-filter: blur(20px) !important;
             border-right: 1px solid #E5E5EA !important;
         }}
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] {{
+            gap: 6px !important;
+        }}
+        /* 사이드바 라디오 동그라미 요소 완전히 숨김 */
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label > div:first-child {{
+            display: none !important;
+        }}
         section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label {{
-            padding: 8px 12px !important;
-            border-radius: 11px !important;
-            transition: background-color 0.15s ease;
+            width: 100% !important;
+            padding: 11px 16px !important;
+            border-radius: 14px !important;
+            margin: 0 !important;
+            cursor: pointer !important;
+            transition: all 0.18s ease !important;
+            border: 1px solid transparent !important;
         }}
         section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:hover {{
             background-color: #F2F2F7 !important;
+        }}
+        /* 현재 선택된 메뉴: '학습지 꺼내기' 버튼과 동일한 #007AFF 블루 배경 + 흰색 글씨 */
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:has(input:checked),
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label[aria-checked="true"] {{
+            background-color: #007AFF !important;
+            box-shadow: 0 3px 12px rgba(0, 122, 255, 0.25) !important;
+        }}
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:has(input:checked) p,
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label[aria-checked="true"] p,
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:has(input:checked) div,
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label[aria-checked="true"] div {{
+            color: #FFFFFF !important;
+            font-weight: 600 !important;
         }}
 
         /* 3. iOS 기본 카드 컨테이너 */
@@ -200,7 +224,7 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             border-bottom: 1px dashed #DFD9CC;
             margin-bottom: 14px;
         }}
-        div[data-testid="stRadio"] div[role="radiogroup"] {{
+        .block-container div[data-testid="stRadio"] div[role="radiogroup"] {{
             gap: 14px !important;
             padding: 4px 2px 8px 2px !important;
         }}
@@ -505,10 +529,8 @@ def generate_dynamic_chapters(total_words_count: int, unlocked_chapter: int):
         ("재무·회계·공고", "고난도 독해 핵심 표현"),
         ("취약 어휘 집중 돌파", "오답 & 지연 단어 완전 정복"),
     ]
-    # 단어 10개당 1권 분량 + 현재 해제된 챕터보다 최소 2권 이상 미래 챕터(잠금 책)가 항상 보이도록 확장
     by_words = max(5, math.ceil(total_words_count / 10))
     total_chapters = max(by_words, unlocked_chapter + 2)
-    # 5권 단위로 깔끔하게 책장이 채워지도록 올림
     total_chapters = math.ceil(total_chapters / 5) * 5
 
     chapters = []
@@ -635,7 +657,7 @@ if not st.session_state.current_user:
             st.markdown("<h1 style='text-align: center;'>TOEIC Mate</h1>", unsafe_allow_html=True)
             st.markdown(
                 "<p style='text-align: center; color: #8E8E93; margin-bottom: 1.4rem;'>"
-                "iOS 미니멀 인터페이스와 아날로그 종이 학습지가 결합된 개인 맞춤형 토익 워크북"
+                "개인 맞춤형 토익 워크북"
                 "</p>",
                 unsafe_allow_html=True,
             )
@@ -853,7 +875,6 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
 
     quiz_logs = logs_df.dropna(subset=["quiz_result"]).copy()
 
-    # ★ 상한선(5권 제한) 제거: 누적 16문제마다 Chapter 6, 7, 8... 무한 해제
     total_solved_q = len(quiz_logs)
     unlocked_chapter = (total_solved_q // 16) + 1
     CHAPTERS = generate_dynamic_chapters(len(words_df), unlocked_chapter)
@@ -930,14 +951,12 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
             f"(현재 Chapter {unlocked_chapter}까지 해제됨 · 다음 챕터 해제까지 {max(0, unlocked_chapter * 16 - total_solved_q)}문제 남음)"
         )
 
-        # 책장 페이지 인덱스 보정 및 5권 슬라이싱
         shelf_idx = min(max(st.session_state.shelf_page_idx, 0), total_shelf_pages - 1)
         st.session_state.shelf_page_idx = shelf_idx
         visible_chapters = CHAPTERS[shelf_idx * 5 : (shelf_idx + 1) * 5]
         start_ch_num = visible_chapters[0]["num"]
         end_ch_num = visible_chapters[-1]["num"]
 
-        # 책장(Shelf) 이동 컨트롤 바 (책이 6권 이상으로 늘어나면 자연스럽게 5권씩 넘겨봄)
         sh_c1, sh_c2, sh_c3 = st.columns([1.2, 2.0, 1.2])
         with sh_c1:
             if shelf_idx > 0:

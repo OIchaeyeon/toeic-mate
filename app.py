@@ -877,7 +877,7 @@ if menu == "HOME · 기억 정착 & 성장":
                 st.bar_chart(pos_perf.set_index("품사"))
 
 # ---------------------------------------------------------
-# 2. WORKSHEET (무한 챕터 확장 서가 + 양면 종이 교재 + 왼쪽 전 단어 원어민 듣기 + 가독성 카드 레이아웃)
+# 2. WORKSHEET (무한 챕터 확장 서가 + 양면 종이 교재 + 왼쪽 전 단어 원어민 듣기 + 블라인드 시점 타이머 시작)
 # ---------------------------------------------------------
 elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
     today_dt = datetime.now()
@@ -938,6 +938,8 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
             "mc_choices": mc_choices,
             "audio_cache": audio_cache,
             "start_time": time.time(),
+            "blind_prev": False,
+            "timer_started_by_blind": False,
             "q_timestamps": {},
             "graded": False,
             "grade_results": {},
@@ -1056,7 +1058,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                         st.button("🔒 잠금됨", key=f"lock_ch_{c_num}", disabled=True, use_container_width=True)
 
     # -----------------------------------------------------
-    # [상태 B] 학습지를 펼친 후: 넓은 가독성 카드 레이아웃 + 전 단어 원어민 듣기 지원
+    # [상태 B] 학습지를 펼친 후: 블라인드 스위치를 켜는 순간 1번 문항 인지 시간 측정 시작
     # -----------------------------------------------------
     else:
         active_ch = st.session_state.active_chapter
@@ -1085,7 +1087,24 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
             st.caption(f"{weekday_str} · 스피드 덱 맞춤 출제 ({total_q}문항)")
         with bar2:
             st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
-            blind_left = st.toggle("왼쪽 단어 노트 가리기 (블라인드)", value=False, key=f"blind_toggle_{p_idx}")
+            prev_blind = cur_page.get("blind_prev", False)
+            blind_left = st.toggle(
+                "왼쪽 단어 노트 가리기 (블라인드)",
+                value=prev_blind,
+                key=f"blind_toggle_{p_idx}"
+            )
+            # ★ 블라인드 토글을 OFF -> ON으로 켜는 순간 1번 문항 인지 시간 측정 시작
+            if blind_left and not prev_blind and not is_graded:
+                cur_page["start_time"] = time.time()
+                cur_page["q_timestamps"] = {}
+                cur_page["timer_started_by_blind"] = True
+            cur_page["blind_prev"] = blind_left
+
+            if not is_graded:
+                if cur_page.get("timer_started_by_blind", False):
+                    st.caption("⏱️ 블라인드 활성화 시점부터 1번 문항 인지 시간 측정 중")
+                else:
+                    st.caption("💡 왼쪽 단어 노트를 학습한 뒤 블라인드를 켜면 1번 문항 시간 측정이 시작됩니다")
         with bar3:
             st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
             if st.button("서가(책장)로 돌아가기", use_container_width=True):
@@ -1104,10 +1123,10 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                         """
                         <div class="blind-cover-sheet">
                             <div style="font-size:34px; margin-bottom:12px;">🙈</div>
-                            <div style="font-size:18px; font-weight:700; color:#1D1D1F;">왼쪽 단어 노트 블라인드 중</div>
+                            <div style="font-size:18px; font-weight:700; color:#1D1D1F;">왼쪽 단어 노트 블라인드 중 · 인지 시간 측정 시작</div>
                             <div style="font-size:14px; color:#8E8E93; margin-top:10px; max-width:290px; line-height:1.75;">
-                                힌트를 보지 않고 스스로 기억을 떠올려 오른쪽 문제를 풀어보세요.<br>
-                                언제든 상단 스위치를 끄면 다시 볼 수 있습니다.
+                                지금부터 1번 문항의 순수 인지 시간이 정밀 측정됩니다.<br>
+                                힌트 없이 스스로 기억을 떠올려 오른쪽 문제를 풀어보세요.
                             </div>
                         </div>
                         """,
@@ -1188,7 +1207,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                                 """
                                 <div class="grammar-rule-box">
                                     <b>① 품사별 자리 공식:</b> 부사(<code>-ly</code>)는 형용사·동사를 수식하며, 명사 앞에는 형용사가 위치합니다.<br>
-                                    <b>② 인출 연습 팁:</b> 발음을 듣고 뜻을 익힌 뒤 상단 <b>블라인드 스위치</b>를 켜고 문제를 풀면 장기 기억이 강화됩니다.
+                                    <b>② 인출 연습 팁:</b> 발음을 듣고 뜻을 익힌 뒤 상단 <b>블라인드 스위치</b>를 켜면 1번 문항 시간 측정이 시작되며 장기 기억이 강화됩니다.
                                 </div>
                                 """,
                                 unsafe_allow_html=True,

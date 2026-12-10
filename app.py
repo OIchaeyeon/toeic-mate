@@ -33,8 +33,8 @@ components.html(
     height=0,
 )
 
-def apply_custom_font_style(size_label: str, font_family_label: str):
-    """레이아웃(여백/박스)은 그대로 유지하고 순수 텍스트 글자 크기(px)와 글꼴만 변경"""
+def apply_apple_design_system(size_label: str, font_family_label: str):
+    """Apple(macOS / iOS) 미니멀리즘 디자인 시스템 & 사용자 글꼴 설정"""
     size_map = {
         "작게 (14px)": 14,
         "보통 (16px)": 16,
@@ -42,16 +42,27 @@ def apply_custom_font_style(size_label: str, font_family_label: str):
         "아주 크게 (20px)": 20,
     }
     family_map = {
-        "기본 산세리프 (깔끔함)": "sans-serif",
+        "기본 산세리프 (깔끔함)": "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Pretendard', 'Apple SD Gothic Neo', sans-serif",
         "고딕체 (Pretendard / 맑은 고딕)": "'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif",
         "명조체 (지문 가독성)": "'Noto Serif KR', 'Batang', Georgia, serif",
     }
     px = size_map.get(size_label, 16)
-    ff = family_map.get(font_family_label, "sans-serif")
+    ff = family_map.get(font_family_label, family_map["기본 산세리프 (깔끔함)"])
 
     st.markdown(
         f"""
         <style>
+        /* 1. 전체 배경 및 기본 타이포그래피 (Apple #F5F5F7 & #1D1D1F) */
+        .stApp {{
+            background-color: #F5F5F7 !important;
+            color: #1D1D1F !important;
+            font-family: {ff} !important;
+        }}
+        .block-container {{
+            padding-top: 2.5rem !important;
+            padding-bottom: 3.5rem !important;
+            max-width: 1120px !important;
+        }}
         .stMarkdown p,
         .stMarkdown li,
         .stRadio div[role="radiogroup"] label p,
@@ -61,25 +72,159 @@ def apply_custom_font_style(size_label: str, font_family_label: str):
         .stCaption {{
             font-size: {px}px !important;
             font-family: {ff} !important;
-            line-height: 1.6 !important;
+            line-height: 1.65 !important;
+            color: #1D1D1F;
+        }}
+        .stCaption {{
+            color: #6E6E73 !important;
         }}
         h1 {{
             font-size: {px + 14}px !important;
-            font-family: {ff} !important;
-            letter-spacing: -0.02em;
+            font-weight: 700 !important;
+            letter-spacing: -0.025em !important;
+            color: #1D1D1F !important;
+            margin-bottom: 0.25rem !important;
         }}
         h2 {{
             font-size: {px + 8}px !important;
-            font-family: {ff} !important;
-            letter-spacing: -0.01em;
+            font-weight: 600 !important;
+            letter-spacing: -0.02em !important;
+            color: #1D1D1F !important;
         }}
         h3, h4 {{
-            font-size: {px + 4}px !important;
-            font-family: {ff} !important;
+            font-size: {px + 3}px !important;
+            font-weight: 600 !important;
+            letter-spacing: -0.015em !important;
+            color: #1D1D1F !important;
         }}
-        .block-container {{
-            padding-top: 2rem !important;
-            padding-bottom: 2.5rem !important;
+
+        /* 2. 사이드바 (Apple 반투명/클린 사이드바 스타일) */
+        section[data-testid="stSidebar"] {{
+            background-color: #FFFFFF !important;
+            border-right: 1px solid #E5E5EA !important;
+        }}
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label {{
+            padding: 8px 12px !important;
+            border-radius: 10px !important;
+            transition: background-color 0.2s ease;
+        }}
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:hover {{
+            background-color: #F5F5F7 !important;
+        }}
+
+        /* 3. 카드 컨테이너 (st.container(border=True) 및 st.form) */
+        div[data-testid="stVerticalBlockBorderWrapper"],
+        div[data-testid="stForm"] {{
+            background-color: #FFFFFF !important;
+            border: 1px solid rgba(0, 0, 0, 0.04) !important;
+            border-radius: 18px !important;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+            padding: 1.4rem !important;
+        }}
+
+        /* 4. 대시보드 Metric 위젯 카드화 */
+        div[data-testid="stMetric"] {{
+            background-color: #FFFFFF !important;
+            border-radius: 18px !important;
+            padding: 1.1rem 1.3rem !important;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03) !important;
+            border: 1px solid rgba(0, 0, 0, 0.04) !important;
+        }}
+        div[data-testid="stMetricLabel"] p {{
+            color: #6E6E73 !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+        }}
+        div[data-testid="stMetricValue"] {{
+            color: #1D1D1F !important;
+            font-weight: 700 !important;
+            letter-spacing: -0.02em !important;
+        }}
+
+        /* 5. 버튼 (Apple Pill & Rounded Button 스타일) */
+        .stButton > button {{
+            border-radius: 980px !important;
+            font-weight: 500 !important;
+            padding: 0.45rem 1.25rem !important;
+            border: 1px solid #D2D2D7 !important;
+            background-color: #FFFFFF !important;
+            color: #1D1D1F !important;
+            transition: all 0.2s ease !important;
+        }}
+        .stButton > button:hover {{
+            background-color: #F5F5F7 !important;
+            border-color: #86868B !important;
+        }}
+        .stButton > button[kind="primary"],
+        div[data-testid="stFormSubmitButton"] > button {{
+            background-color: #0071E3 !important;
+            color: #FFFFFF !important;
+            border: none !important;
+            border-radius: 980px !important;
+            font-weight: 500 !important;
+            box-shadow: 0 2px 8px rgba(0, 113, 227, 0.25) !important;
+        }}
+        .stButton > button[kind="primary"]:hover,
+        div[data-testid="stFormSubmitButton"] > button:hover {{
+            background-color: #0077ED !important;
+            box-shadow: 0 4px 12px rgba(0, 113, 227, 0.35) !important;
+        }}
+
+        /* 6. 입력창 (iOS / macOS 필드 스타일) */
+        .stTextInput input,
+        .stNumberInput input,
+        div[data-baseweb="select"] > div {{
+            background-color: #F5F5F7 !important;
+            border: 1px solid transparent !important;
+            border-radius: 12px !important;
+            padding: 0.5rem 0.85rem !important;
+            transition: all 0.2s ease !important;
+        }}
+        .stTextInput input:focus,
+        .stNumberInput input:focus {{
+            background-color: #FFFFFF !important;
+            border: 1px solid #0071E3 !important;
+            box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15) !important;
+        }}
+
+        /* 7. 탭 (Apple Segmented Control 느낌) */
+        .stTabs [data-baseweb="tab-list"] {{
+            background-color: #E8E8ED !important;
+            padding: 4px !important;
+            border-radius: 12px !important;
+            gap: 4px !important;
+        }}
+        .stTabs [data-baseweb="tab"] {{
+            border-radius: 9px !important;
+            padding: 6px 16px !important;
+            color: #6E6E73 !important;
+            font-weight: 500 !important;
+            border: none !important;
+        }}
+        .stTabs [aria-selected="true"] {{
+            background-color: #FFFFFF !important;
+            color: #1D1D1F !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+        }}
+        .stTabs [data-baseweb="tab-highlight"] {{
+            display: none !important;
+        }}
+
+        /* 8. 알림 배너 (st.info / st.success / st.warning / st.error 차분한 톤) */
+        div[data-testid="stAlert"] {{
+            border-radius: 14px !important;
+            border: none !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03) !important;
+        }}
+
+        /* 9. 프로그레스 바 & 슬라이더 포인트 컬러 */
+        .stProgress > div > div > div > div {{
+            background-color: #0071E3 !important;
+            border-radius: 999px !important;
+        }}
+        hr {{
+            border-color: #E5E5EA !important;
+            margin: 1.5rem 0 !important;
         }}
         </style>
         """,
@@ -222,6 +367,9 @@ def enable_quiz_enter_navigation():
         height=0,
     )
 
+# 기본 스타일 즉시 적용 (로그인 화면부터 Apple 스타일 적용)
+apply_apple_design_system("보통 (16px)", "기본 산세리프 (깔끔함)")
+
 # =========================================================
 # 0. 사용자 인증(로그인 / 회원가입) 게이트
 # =========================================================
@@ -230,20 +378,25 @@ if "current_user" not in st.session_state:
     st.session_state.display_name = ""
 
 if not st.session_state.current_user:
-    st.title("TOEIC Mate")
-    st.subheader("개인별 맞춤형 토익 단어 장기 기억 학습 시스템")
-    st.caption("각 사용자마다 독립된 단어장 · 오답 분석 · 성장 그래프가 개별 CSV 파일로 안전하게 관리됩니다.")
-    st.markdown("---")
-
-    col_left, col_center, col_right = st.columns([1, 2, 1])
+    st.markdown("<br>", unsafe_allow_html=True)
+    col_left, col_center, col_right = st.columns([1.1, 1.8, 1.1])
     with col_center:
+        st.markdown("<h1 style='text-align: center;'>TOEIC Mate</h1>", unsafe_allow_html=True)
+        st.markdown(
+            "<p style='text-align: center; color: #6E6E73; margin-bottom: 1.5rem;'>"
+            "나도 모르던 취약점을 찾아내는 개인 맞춤형 토익 어휘 학습기"
+            "</p>",
+            unsafe_allow_html=True,
+        )
+
         tab_login, tab_signup = st.tabs(["로그인", "신규 회원가입"])
 
         with tab_login:
             with st.form("login_form"):
                 login_id = st.text_input("아이디", placeholder="가입한 아이디를 입력하세요")
                 login_pw = st.text_input("비밀번호", type="password", placeholder="비밀번호를 입력하세요")
-                login_submit = st.form_submit_button("로그인하기", type="primary", use_container_width=True)
+                st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
+                login_submit = st.form_submit_button("로그인", type="primary", use_container_width=True)
 
             if login_submit:
                 ok, safe_id, info_msg = authenticate_user(login_id, login_pw)
@@ -260,6 +413,7 @@ if not st.session_state.current_user:
                 new_name = st.text_input("닉네임 / 이름 (선택)", placeholder="예: 채연")
                 new_pw = st.text_input("비밀번호 (4자 이상)", type="password", placeholder="4자리 이상 입력")
                 new_pw_chk = st.text_input("비밀번호 확인", type="password", placeholder="비밀번호 다시 입력")
+                st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
                 signup_submit = st.form_submit_button("계정 생성 및 시작하기", type="primary", use_container_width=True)
 
             if signup_submit:
@@ -275,6 +429,13 @@ if not st.session_state.current_user:
                     else:
                         st.error(result_msg)
 
+        st.markdown(
+            "<p style='text-align: center; color: #86868B; font-size: 12px; margin-top: 1rem;'>"
+            "사용자마다 독립된 단어장 · 오답 분석 · 성장 그래프가 개별 CSV로 안전하게 관리됩니다."
+            "</p>",
+            unsafe_allow_html=True,
+        )
+
     st.stop()
 
 # =========================================================
@@ -288,8 +449,8 @@ analyzed_df, my_acc = analyze_performance(words_df, logs_df)
 if "memory_stage" not in analyzed_df.columns:
     analyzed_df["memory_stage"] = "미학습 (New)"
 
-st.sidebar.title("TOEIC Mate")
-st.sidebar.info(f"학습자: **{display_name}** 님 (`{current_user}`)")
+st.sidebar.markdown("<h2 style='margin-bottom: 0.2rem;'>TOEIC Mate</h2>", unsafe_allow_html=True)
+st.sidebar.caption(f"학습자 · {display_name} 님 ({current_user})")
 if st.sidebar.button("로그아웃", use_container_width=True):
     st.session_state.clear()
     st.rerun()
@@ -298,20 +459,20 @@ st.sidebar.markdown("---")
 menu = st.sidebar.radio(
     "MENU",
     [
-        "HOME · 기억 정착 & 성장 그래프",
-        "VOCAB · 단어 추가 · 수정 · 삭제",
+        "HOME · 기억 정착 & 성장",
+        "VOCAB · 단어장 관리",
         "STUDY · 발음 & 문맥 학습",
-        "TEST · RC · Part 5 · LC 퀴즈",
-        "RECORDS · 학습 · 시험 기록",
-        "CHALLENGE · 나와의 대결 & 뱃지",
-        "WRONG NOTE · 취약 단어 오답노트"
+        "TEST · 실전 스피드 퀴즈",
+        "RECORDS · 일별 학습 기록",
+        "CHALLENGE · 목표 & 뱃지",
+        "WRONG NOTE · 취약 오답노트"
     ]
 )
 
 st.sidebar.markdown("---")
 avail_min = st.sidebar.slider("자투리 시간 설정 (분)", min_value=1, max_value=30, value=10)
 
-with st.sidebar.expander("글씨 크기 및 폰트 설정", expanded=False):
+with st.sidebar.expander("화면 글씨 및 서체 설정", expanded=False):
     font_size_choice = st.select_slider(
         "글자 크기",
         options=["작게 (14px)", "보통 (16px)", "크게 (18px)", "아주 크게 (20px)"],
@@ -322,18 +483,18 @@ with st.sidebar.expander("글씨 크기 및 폰트 설정", expanded=False):
         ["기본 산세리프 (깔끔함)", "고딕체 (Pretendard / 맑은 고딕)", "명조체 (지문 가독성)"],
         index=0
     )
-apply_custom_font_style(font_size_choice, font_family_choice)
+apply_apple_design_system(font_size_choice, font_family_choice)
 
-with st.sidebar.expander("내 데이터 백업 / 복원", expanded=False):
+with st.sidebar.expander("데이터 백업 및 복원", expanded=False):
     st.download_button(
-        label="내 단어장 CSV 다운로드",
+        label="단어장 CSV 다운로드",
         data=words_df.to_csv(index=False, encoding="utf-8-sig").encode("utf-8-sig"),
         file_name=f"{current_user}_words.csv",
         mime="text/csv",
         use_container_width=True
     )
     st.download_button(
-        label="내 학습기록 CSV 다운로드",
+        label="학습기록 CSV 다운로드",
         data=logs_df.to_csv(index=False, encoding="utf-8-sig").encode("utf-8-sig"),
         file_name=f"{current_user}_logs.csv",
         mime="text/csv",
@@ -356,16 +517,16 @@ with st.sidebar.expander("내 데이터 백업 / 복원", expanded=False):
 
 st.sidebar.markdown("---")
 st.sidebar.caption(
-    "데이터 출처 안내\n"
-    "- 어휘·예문: 토익 기출 빈출 어휘 기반 자체 제작 (저작권 준수)\n"
-    "- 음성 엔진: Google Text-to-Speech (gTTS)"
+    "데이터 및 음성 출처\n"
+    "· 어휘/예문: 토익 기출 빈출 어휘 기반 자체 제작\n"
+    "· 음성 엔진: Google Text-to-Speech (gTTS)"
 )
 
 # ---------------------------------------------------------
 # 1. HOME (기억 정착도 + 날짜별 풀이량/정답률 성장 그래프)
 # ---------------------------------------------------------
-if menu == "HOME · 기억 정착 & 성장 그래프":
-    st.title(f"{display_name} 님의 장기 기억 & 성장 대시보드")
+if menu == "HOME · 기억 정착 & 성장":
+    st.title(f"{display_name} 님의 학습 대시보드")
     st.caption("날짜별 학습 추이 · 문항별 인지 응답 속도 · 품사별 취약점을 한눈에 확인하세요.")
 
     total_words = len(words_df)
@@ -380,15 +541,16 @@ if menu == "HOME · 기억 정착 & 성장 그래프":
     c3.metric("평균 문항 인지 시간", f"{avg_sec}초")
     c4.metric("장기 기억 정착 단어", f"{mastered_cnt}개")
 
-    st.markdown("---")
-    target_acc = st.slider("나의 목표 정답률 설정 (%)", 50, 100, 80)
-    st.progress(min(my_acc / target_acc, 1.0) if target_acc > 0 else 0.0)
-    if total_tested == 0:
-        st.info("아직 시험 기록이 없습니다. [STUDY] 또는 [TEST]에서 학습을 시작하면 성장 그래프가 기록됩니다.")
-    elif my_acc >= target_acc:
-        st.success(f"목표 정답률({target_acc}%)을 달성했습니다. (현재 {my_acc}%)")
-    else:
-        st.info(f"목표 정답률({target_acc}%)까지 **{round(target_acc - my_acc, 1)}%p** 남았습니다.")
+    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+    with st.container(border=True):
+        target_acc = st.slider("나의 목표 정답률 설정 (%)", 50, 100, 80)
+        st.progress(min(my_acc / target_acc, 1.0) if target_acc > 0 else 0.0)
+        if total_tested == 0:
+            st.caption("아직 시험 기록이 없습니다. STUDY 또는 TEST 탭에서 학습을 시작하면 성장 그래프가 기록됩니다.")
+        elif my_acc >= target_acc:
+            st.success(f"목표 정답률({target_acc}%)을 달성했습니다. (현재 {my_acc}%)")
+        else:
+            st.info(f"목표 정답률({target_acc}%)까지 **{round(target_acc - my_acc, 1)}%p** 남았습니다.")
 
     st.markdown("---")
     st.subheader("날짜별 학습량 & 정답률 성장 기록")
@@ -405,34 +567,38 @@ if menu == "HOME · 기억 정착 & 성장 그래프":
 
         g1, g2 = st.columns(2)
         with g1:
-            st.markdown("**일별 정답률(%) 추이**")
-            st.line_chart(daily_stats.set_index("date")["정답률(%)"])
+            with st.container(border=True):
+                st.markdown("**일별 정답률(%) 추이**")
+                st.line_chart(daily_stats.set_index("date")["정답률(%)"])
         with g2:
-            st.markdown("**일별 푼 문제 수 vs 정답 수 추이**")
-            st.line_chart(daily_stats.set_index("date")[["푼_문제수", "정답수"]])
+            with st.container(border=True):
+                st.markdown("**일별 푼 문제 수 vs 정답 수 추이**")
+                st.line_chart(daily_stats.set_index("date")[["푼_문제수", "정답수"]])
 
     st.markdown("---")
     chart_col1, chart_col2 = st.columns(2)
     with chart_col1:
-        st.subheader("기억 정착 단계 분포")
-        stage_counts = analyzed_df["memory_stage"].value_counts().reset_index()
-        stage_counts.columns = ["기억 단계", "단어 수"]
-        st.bar_chart(stage_counts.set_index("기억 단계"))
+        with st.container(border=True):
+            st.subheader("기억 정착 단계 분포")
+            stage_counts = analyzed_df["memory_stage"].value_counts().reset_index()
+            stage_counts.columns = ["기억 단계", "단어 수"]
+            st.bar_chart(stage_counts.set_index("기억 단계"))
 
     with chart_col2:
-        st.subheader("품사별 평균 정답률 (%)")
-        tested_words = analyzed_df[analyzed_df["attempts"] >= 1]
-        if tested_words.empty:
-            st.caption("퀴즈를 1회 이상 풀면 품사별 정답률 그래프가 표시됩니다.")
-        else:
-            pos_perf = tested_words.groupby("part_of_speech")["accuracy"].mean().round(1).reset_index()
-            pos_perf.columns = ["품사", "평균 정답률(%)"]
-            st.bar_chart(pos_perf.set_index("품사"))
+        with st.container(border=True):
+            st.subheader("품사별 평균 정답률 (%)")
+            tested_words = analyzed_df[analyzed_df["attempts"] >= 1]
+            if tested_words.empty:
+                st.caption("퀴즈를 1회 이상 풀면 품사별 정답률 그래프가 표시됩니다.")
+            else:
+                pos_perf = tested_words.groupby("part_of_speech")["accuracy"].mean().round(1).reset_index()
+                pos_perf.columns = ["품사", "평균 정답률(%)"]
+                st.bar_chart(pos_perf.set_index("품사"))
 
 # ---------------------------------------------------------
 # 2. VOCAB (Enter 키 커서 점프 & 단어장 크기 조절 기능)
 # ---------------------------------------------------------
-elif menu == "VOCAB · 단어 추가 · 수정 · 삭제":
+elif menu == "VOCAB · 단어장 관리":
     st.title(f"{display_name} 님의 전용 단어장")
     st.caption("1번 칸부터 Enter를 누르면 다음 입력 칸으로 이동하며, 5번 칸에서 Enter를 누르면 즉시 저장됩니다.")
 
@@ -490,6 +656,7 @@ elif menu == "VOCAB · 단어 추가 · 수정 · 삭제":
         with c5:
             st.text_input("5. 메모 (선택 — 입력 후 Enter 시 즉시 저장)", key="in_memo", placeholder="문법 포인트 등 입력 후 Enter")
 
+        st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
         st.button("단어장에 저장하기", type="primary", on_click=save_word_callback)
         enable_keyboard_flow()
 
@@ -611,27 +778,28 @@ elif menu == "STUDY · 발음 & 문맥 학습":
 # ---------------------------------------------------------
 # 4. TEST (문항별 응답 타임스탬프 정밀 측정 + 현재 테스트 평균 비교)
 # ---------------------------------------------------------
-elif menu == "TEST · RC · Part 5 · LC 퀴즈":
+elif menu == "TEST · 실전 스피드 퀴즈":
     st.title("맞춤형 스피드 덱 시험 모드")
     st.caption("문항별 실제 풀이 시간(초)을 측정하여, 현재 테스트 평균보다 오래 걸린 단어를 다음 복습에서 우선 노출합니다.")
 
-    col_t1, col_t2 = st.columns(2)
-    with col_t1:
-        quiz_domain = st.radio(
-            "1. 출제 영역 선택",
-            [
-                "RC 어휘 모드 (영어 단어 보고 뜻 맞히기)",
-                "Part 5 문맥 모드 (문맥/뜻 보고 영어 단어 맞히기)",
-                "LC 리스닝 모드 (미국·영국·호주 발음 청취)"
-            ],
-            key="sel_domain"
-        )
-    with col_t2:
-        quiz_format = st.radio(
-            "2. 문제 유형 선택",
-            ["객관식 (4지선다 선택)", "주관식 (직접 입력)"],
-            key="sel_format"
-        )
+    with st.container(border=True):
+        col_t1, col_t2 = st.columns(2)
+        with col_t1:
+            quiz_domain = st.radio(
+                "1. 출제 영역 선택",
+                [
+                    "RC 어휘 모드 (영어 단어 보고 뜻 맞히기)",
+                    "Part 5 문맥 모드 (문맥/뜻 보고 영어 단어 맞히기)",
+                    "LC 리스닝 모드 (미국·영국·호주 발음 청취)"
+                ],
+                key="sel_domain"
+            )
+        with col_t2:
+            quiz_format = st.radio(
+                "2. 문제 유형 선택",
+                ["객관식 (4지선다 선택)", "주관식 (직접 입력)"],
+                key="sel_format"
+            )
 
     current_mode_sig = f"{quiz_domain}_{quiz_format}_{avail_min}"
     if st.session_state.get("last_mode_sig") != current_mode_sig:
@@ -649,7 +817,7 @@ elif menu == "TEST · RC · Part 5 · LC 퀴즈":
         st.session_state.q_timestamps = ts_dict
 
     if not st.session_state.test_started:
-        st.markdown("---")
+        st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
         st.info("설정을 확인한 뒤 아래 버튼을 누르면 문제가 출제되며 문항별 시간 측정이 시작됩니다.")
         if st.button("테스트 시작하기", type="primary", use_container_width=True):
             deck, est_time = create_smart_deck(analyzed_df, available_minutes=float(avail_min))
@@ -848,12 +1016,12 @@ elif menu == "TEST · RC · Part 5 · LC 퀴즈":
 # ---------------------------------------------------------
 # 5. RECORDS (날짜별 학습한 단어 · 시험 본 단어 · 정답 수 상세 기록 창)
 # ---------------------------------------------------------
-elif menu == "RECORDS · 학습 · 시험 기록":
+elif menu == "RECORDS · 일별 학습 기록":
     st.title(f"{display_name} 님의 일별 학습 & 시험 기록")
     st.caption("날짜별로 학습한 단어 수, 시험 본 단어 수, 정답 수 및 단어별 상세 결과를 확인합니다.")
 
     if logs_df.empty:
-        st.info("아직 저장된 학습 및 시험 기록이 없습니다. [STUDY]나 [TEST]를 진행하면 이곳에 자동 기록됩니다.")
+        st.info("아직 저장된 학습 및 시험 기록이 없습니다. STUDY 또는 TEST를 진행하면 이곳에 자동 기록됩니다.")
     else:
         today_str = datetime.now().strftime("%Y-%m-%d")
         all_dates = sorted(logs_df["date"].dropna().unique().tolist(), reverse=True)
@@ -927,7 +1095,7 @@ elif menu == "RECORDS · 학습 · 시험 기록":
 # ---------------------------------------------------------
 # 6. CHALLENGE (나와의 대결 & 성공 뱃지)
 # ---------------------------------------------------------
-elif menu == "CHALLENGE · 나와의 대결 & 뱃지":
+elif menu == "CHALLENGE · 목표 & 뱃지":
     st.title("나와의 대결 (Self-Challenge) & 성공 뱃지")
     st.caption("어제의 나와 경쟁하며 장기 기억 뱃지를 모아보세요.")
 
@@ -973,7 +1141,7 @@ elif menu == "CHALLENGE · 나와의 대결 & 뱃지":
 # ---------------------------------------------------------
 # 7. WRONG NOTE (정답률 60% 미만 오답노트)
 # ---------------------------------------------------------
-elif menu == "WRONG NOTE · 취약 단어 오답노트":
+elif menu == "WRONG NOTE · 취약 오답노트":
     st.title("복습 필요 단어장 (정답률 60% 미만)")
     vulnerable_df = analyzed_df[
         (analyzed_df["attempts"] >= 1) & (analyzed_df["accuracy"] < 60.0)

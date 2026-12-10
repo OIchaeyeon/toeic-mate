@@ -367,6 +367,53 @@ def enable_quiz_enter_navigation():
         height=0,
     )
 
+def enable_worksheet_enter_navigation():
+    """학습지 모드에서 Enter 키를 누르면 다음 문항으로 이동하고 마지막 문항에서 제출"""
+    components.html(
+        """
+        <script>
+        const doc = window.parent.document;
+        setTimeout(() => {
+            const allTextInputs = Array.from(doc.querySelectorAll('input[type="text"]'));
+            const wsInputs = allTextInputs.filter(el => {
+                const label = el.getAttribute("aria-label") || "";
+                return label.includes("번 정답 (영단어)");
+            });
+
+            if (wsInputs.length > 0) {
+                const hasEmptyAll = wsInputs.every(el => !el.value);
+                if (hasEmptyAll && doc.activeElement.tagName !== 'INPUT') {
+                    wsInputs[0].focus();
+                }
+
+                wsInputs.forEach((input, idx) => {
+                    if (input.dataset.wsBound === "true") return;
+                    input.dataset.wsBound = "true";
+
+                    input.addEventListener("keydown", function(e) {
+                        if (e.key === "Enter") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (idx < wsInputs.length - 1) {
+                                wsInputs[idx + 1].focus();
+                            } else {
+                                input.blur();
+                                setTimeout(() => {
+                                    const buttons = Array.from(doc.querySelectorAll("button"));
+                                    const submitBtn = buttons.find(b => b.innerText.includes("학습지 제출하고 채점 도장 받기"));
+                                    if (submitBtn) submitBtn.click();
+                                }, 100);
+                            }
+                        }
+                    }, true);
+                });
+            }
+        }, 150);
+        </script>
+        """,
+        height=0,
+    )
+
 # 기본 스타일 즉시 적용 (로그인 화면부터 Apple 스타일 적용)
 apply_apple_design_system("보통 (16px)", "기본 산세리프 (깔끔함)")
 
@@ -460,6 +507,7 @@ menu = st.sidebar.radio(
     "MENU",
     [
         "HOME · 기억 정착 & 성장",
+        "WORKSHEET · 오늘의 학습지",
         "VOCAB · 단어장 관리",
         "STUDY · 발음 & 문맥 학습",
         "TEST · 실전 스피드 퀴즈",
@@ -516,11 +564,7 @@ with st.sidebar.expander("데이터 백업 및 복원", expanded=False):
                 st.error("올바른 단어장 CSV 양식이 아닙니다.")
 
 st.sidebar.markdown("---")
-st.sidebar.caption(
-    "데이터 및 음성 출처\n"
-    "· 어휘/예문: 토익 기출 빈출 어휘 기반 자체 제작\n"
-    "· 음성 엔진: Google Text-to-Speech (gTTS)"
-)
+st.sidebar.caption("데이터 및 음성 출처\n· 어휘/예문: 토익 기출 빈출 어휘 50선 기반 자체 제작\n· 음성 엔진: Google Text-to-Speech (gTTS)")
 
 # ---------------------------------------------------------
 # 1. HOME (기억 정착도 + 날짜별 풀이량/정답률 성장 그래프)
@@ -546,7 +590,7 @@ if menu == "HOME · 기억 정착 & 성장":
         target_acc = st.slider("나의 목표 정답률 설정 (%)", 50, 100, 80)
         st.progress(min(my_acc / target_acc, 1.0) if target_acc > 0 else 0.0)
         if total_tested == 0:
-            st.caption("아직 시험 기록이 없습니다. STUDY 또는 TEST 탭에서 학습을 시작하면 성장 그래프가 기록됩니다.")
+            st.caption("아직 시험 기록이 없습니다. WORKSHEET, STUDY 또는 TEST 탭에서 학습을 시작하면 성장 그래프가 기록됩니다.")
         elif my_acc >= target_acc:
             st.success(f"목표 정답률({target_acc}%)을 달성했습니다. (현재 {my_acc}%)")
         else:
@@ -555,7 +599,7 @@ if menu == "HOME · 기억 정착 & 성장":
     st.markdown("---")
     st.subheader("날짜별 학습량 & 정답률 성장 기록")
     if quiz_logs.empty:
-        st.caption("시험을 치르면 날짜별 푼 문제 수, 정답 수, 정답률 변화 그래프가 누적됩니다.")
+        st.caption("학습지나 시험을 치르면 날짜별 푼 문제 수, 정답 수, 정답률 변화 그래프가 누적됩니다.")
     else:
         quiz_logs["quiz_result"] = quiz_logs["quiz_result"].astype(float)
         daily_stats = quiz_logs.groupby("date").agg(
@@ -596,7 +640,163 @@ if menu == "HOME · 기억 정착 & 성장":
                 st.bar_chart(pos_perf.set_index("품사"))
 
 # ---------------------------------------------------------
-# 2. VOCAB (Enter 키 커서 점프 & 단어장 크기 조절 기능)
+# 2. WORKSHEET (오늘의 토익 학습지 & 완료 스탬프 아카이브)
+# ---------------------------------------------------------
+elif menu == "WORKSHEET · 오늘의 학습지":
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    quiz_logs = logs_df.dropna(subset=["quiz_result"]).copy()
+
+    # 학습지 제출 이력(memo에 '학습지'가 포함된 날짜 기준) 집계
+    ws_only_logs = quiz_logs[quiz_logs["memo"].astype(str).str.contains("학습지", na=False)].copy()
+    completed_issues = ws_only_logs["date"].nunique() if not ws_only_logs.empty else 0
+    today_ws_done = ws_only_logs[ws_only_logs["date"] == today_str]
+    issue_no = completed_issues if not today_ws_done.empty else completed_issues + 1
+
+    st.title(f"제 {issue_no}호 · 오늘의 토익 학습지")
+    st.caption(f"발행일: {today_str} | 학습자: {display_name} 님 | 하루 정해진 10문항 분량을 완료하고 학습지 도장을 모아보세요.")
+
+    # 오늘의 학습지 완료 스탬프 배너 표시
+    if not today_ws_done.empty:
+        today_score = int(round(today_ws_done["quiz_result"].astype(float).mean() * 100))
+        stamp_label = "완벽 정복" if today_score == 100 else ("참 잘했어요" if today_score >= 80 else "복습 완료")
+        stamp_color = "#0071E3" if today_score >= 80 else "#E11D48"
+
+        st.markdown(
+            f"""
+            <div style="background:#FFFFFF; border:1.5px solid {stamp_color}; border-radius:20px; padding:1.5rem 1.8rem; margin-bottom:1.2rem; display:flex; justify-content:space-between; align-items:center; box-shadow: 0 4px 20px rgba(0,0,0,0.04);">
+                <div>
+                    <div style="font-size:13px; color:#6E6E73; font-weight:600;">{today_str} · 제 {issue_no}호 학습지 채점 완료</div>
+                    <div style="font-size:24px; font-weight:700; color:#1D1D1F; margin-top:4px;">오늘의 학습지 성적: {today_score}점</div>
+                    <div style="font-size:14px; color:#6E6E73; margin-top:4px;">누적 완료 학습지: 총 {completed_issues}호 달성 · 오답 단어는 다음 호수에 자동 우선 반영됩니다.</div>
+                </div>
+                <div style="width:94px; height:94px; border-radius:50%; border:3px solid {stamp_color}; color:{stamp_color}; display:flex; flex-direction:column; justify-content:center; align-items:center; font-weight:800; font-size:12px; transform:rotate(-12deg); text-align:center; line-height:1.25; flex-shrink:0;">
+                    <span>TOEIC Mate</span>
+                    <span style="font-size:15px; margin-top:2px;">{stamp_label}</span>
+                    <span style="font-size:11px; margin-top:1px;">{today_score}점</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    # 학습지 10문항 생성 (스마트 우선순위 알고리즘 연동)
+    col_ws_top1, col_ws_top2 = st.columns([3, 1])
+    with col_ws_top1:
+        st.markdown(f"**[제 {issue_no}호 학습지 문제지]** 취약 어휘와 빈출 어휘로 구성된 오늘의 10문항입니다.")
+    with col_ws_top2:
+        if st.button("새 문제지 다시 뽑기", use_container_width=True):
+            ws_deck, _ = create_smart_deck(analyzed_df, available_minutes=6.0)
+            st.session_state.worksheet_deck = ws_deck[:10]
+            st.session_state.ws_start_time = time.time()
+            st.rerun()
+
+    if "worksheet_deck" not in st.session_state or not st.session_state.worksheet_deck:
+        ws_deck, _ = create_smart_deck(analyzed_df, available_minutes=6.0)
+        st.session_state.worksheet_deck = ws_deck[:10]
+        st.session_state.ws_start_time = time.time()
+
+    ws_deck = st.session_state.get("worksheet_deck", [])
+
+    if ws_deck:
+        with st.container(border=True):
+            ws_answers = []
+            for idx, item in enumerate(ws_deck, 1):
+                w = item["word"]
+                ex = item.get("example", "")
+                blank_ex = make_blank_sentence(w, ex)
+
+                col_q, col_a = st.columns([2.3, 1.2])
+                with col_q:
+                    if blank_ex and idx % 2 == 1:
+                        st.markdown(f"**{idx}번.** `[{item['part_of_speech']}]` {blank_ex}")
+                        st.caption(f"의미 힌트: {item['meaning']}")
+                    else:
+                        st.markdown(f"**{idx}번.** `[{item['part_of_speech']}]` **{item['meaning']}**")
+                        if ex:
+                            st.caption(f"예문: {ex}")
+                with col_a:
+                    ans = st.text_input(
+                        f"{idx}번 정답 (영단어)",
+                        key=f"ws_ans_{idx}_{w}",
+                        label_visibility="collapsed",
+                        placeholder="영단어 입력 후 Enter"
+                    )
+                    ws_answers.append((item, ans.strip()))
+                if idx < len(ws_deck):
+                    st.divider()
+
+            st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+            ws_submit = st.button("학습지 제출하고 채점 도장 받기", type="primary", use_container_width=True)
+
+        enable_worksheet_enter_navigation()
+
+        if ws_submit:
+            elapsed = round(max(time.time() - st.session_state.get("ws_start_time", time.time()), 1.0), 1)
+            per_sec = round(elapsed / len(ws_deck), 1)
+            correct_cnt = 0
+            new_rows = []
+            wrong_items = []
+
+            for item, u_ans in ws_answers:
+                w = item["word"]
+                ok = 1 if u_ans.lower() == w.lower() else 0
+                if ok:
+                    correct_cnt += 1
+                else:
+                    words_df.loc[words_df["word"] == w, "wrong_count"] += 1
+                    wrong_items.append(f"**{w}** ({item['meaning']})")
+
+                new_rows.append({
+                    "date": today_str,
+                    "word": w,
+                    "part_of_speech": item["part_of_speech"],
+                    "minutes": round(per_sec / 60.0, 2),
+                    "response_sec": per_sec,
+                    "quiz_result": ok,
+                    "understanding": 3 if ok else 2,
+                    "memo": f"제{issue_no}호 학습지"
+                })
+
+            logs_df = pd.concat([logs_df, pd.DataFrame(new_rows)], ignore_index=True)
+            save_data(words_df, logs_df, current_user)
+            st.session_state.pop("worksheet_deck", None)
+
+            if wrong_items:
+                st.warning(f"채점 완료 ({correct_cnt}/{len(ws_deck)} 정답) · 틀린 단어: {', '.join(wrong_items)}")
+            else:
+                st.success(f"완벽합니다! {len(ws_deck)}문항 모두 정답입니다.")
+            st.rerun()
+
+    # 하단: 나의 학습지 보관함 (완료된 호수 스탬프 컬렉션)
+    st.markdown("---")
+    st.subheader("나의 학습지 보관함 (완료 스탬프 기록)")
+    if ws_only_logs.empty:
+        st.caption("첫 번째 학습지를 제출하면 이곳에 완료 도장이 찍힌 학습지 기록이 차곡차곡 쌓입니다.")
+    else:
+        ws_only_logs["quiz_result"] = ws_only_logs["quiz_result"].astype(float)
+        by_date = ws_only_logs.groupby("date").agg(
+            문항수=("quiz_result", "count"),
+            정답수=("quiz_result", "sum")
+        ).reset_index()
+
+        cols = st.columns(4)
+        for i, row in by_date.iterrows():
+            score = int(round(row["정답수"] / row["문항수"] * 100))
+            badge = "완벽 정복" if score == 100 else ("참 잘했어요" if score >= 80 else "복습 완료")
+            badge_color = "#0071E3" if score >= 80 else "#E11D48"
+            with cols[i % 4]:
+                with st.container(border=True):
+                    st.markdown(f"**제 {i+1}호 학습지**")
+                    st.caption(f"완료일: {row['date']}")
+                    st.markdown(f"성적: **{score}점** ({int(row['정답수'])}/{int(row['문항수'])})")
+                    st.markdown(
+                        f"<div style='margin-top:6px; display:inline-block; padding:3px 10px; border-radius:999px; border:1.5px solid {badge_color}; color:{badge_color}; font-weight:700; font-size:12px;'>"
+                        f"도장 · {badge}</div>",
+                        unsafe_allow_html=True,
+                    )
+
+# ---------------------------------------------------------
+# 3. VOCAB (Enter 키 커서 점프 & 단어장 크기 조절 기능)
 # ---------------------------------------------------------
 elif menu == "VOCAB · 단어장 관리":
     st.title(f"{display_name} 님의 전용 단어장")
@@ -673,7 +873,7 @@ elif menu == "VOCAB · 단어장 관리":
     vh1, vh2 = st.columns([2.5, 1.5])
     with vh1:
         st.subheader(f"등록된 단어장 목록 (총 {len(words_df)}개)")
-        st.caption("출처: 토익 기출 빈출 어휘 기반 자체 제작 예문 및 사용자 직접 등록 데이터")
+        st.caption("출처: 토익 기출 빈출 어휘 50선 기반 자체 제작 예문 및 사용자 직접 등록 데이터")
     with vh2:
         table_height = st.slider("단어장 표 높이 조절 (px)", min_value=300, max_value=900, value=550, step=50)
 
@@ -691,6 +891,7 @@ elif menu == "VOCAB · 단어장 관리":
         save_data(edited_df.dropna(subset=["word", "meaning"]), cleaned_logs, current_user)
         st.session_state.pop("quiz_deck", None)
         st.session_state.pop("study_deck", None)
+        st.session_state.pop("worksheet_deck", None)
         st.success("변경사항이 저장되었습니다.")
         st.rerun()
 
@@ -702,6 +903,7 @@ elif menu == "VOCAB · 단어장 관리":
             save_data(words_df, empty_logs, current_user)
             st.session_state.pop("quiz_deck", None)
             st.session_state.pop("study_deck", None)
+            st.session_state.pop("worksheet_deck", None)
             st.rerun()
         if rc2.button("내 모든 단어 비우기", use_container_width=True):
             empty_words = pd.DataFrame(columns=["word", "meaning", "part_of_speech", "wrong_count", "example"])
@@ -709,8 +911,9 @@ elif menu == "VOCAB · 단어장 관리":
             save_data(empty_words, empty_logs, current_user)
             st.session_state.pop("quiz_deck", None)
             st.session_state.pop("study_deck", None)
+            st.session_state.pop("worksheet_deck", None)
             st.rerun()
-        if rc3.button("기본 샘플 단어장 복구", use_container_width=True):
+        if rc3.button("기본 샘플 단어장 복구 (50단어)", use_container_width=True):
             w_path, l_path = get_user_files(current_user)
             if os.path.exists(w_path):
                 os.remove(w_path)
@@ -718,10 +921,11 @@ elif menu == "VOCAB · 단어장 관리":
                 os.remove(l_path)
             st.session_state.pop("quiz_deck", None)
             st.session_state.pop("study_deck", None)
+            st.session_state.pop("worksheet_deck", None)
             st.rerun()
 
 # ---------------------------------------------------------
-# 3. STUDY (학습 모드)
+# 4. STUDY (학습 모드)
 # ---------------------------------------------------------
 elif menu == "STUDY · 발음 & 문맥 학습":
     st.title("단어 학습 모드")
@@ -776,7 +980,7 @@ elif menu == "STUDY · 발음 & 문맥 학습":
                 st.success("학습 내용과 메모가 저장되었습니다.")
 
 # ---------------------------------------------------------
-# 4. TEST (문항별 응답 타임스탬프 정밀 측정 + 현재 테스트 평균 비교)
+# 5. TEST (문항별 응답 타임스탬프 정밀 측정 + 현재 테스트 평균 비교)
 # ---------------------------------------------------------
 elif menu == "TEST · 실전 스피드 퀴즈":
     st.title("맞춤형 스피드 덱 시험 모드")
@@ -997,7 +1201,8 @@ elif menu == "TEST · 실전 스피드 퀴즈":
                             st.success(f"[정답] **{w}** ({m}) — **{q_sec}초** (평균 이내 빠른 인지)")
                     else:
                         words_df.loc[words_df["word"] == w, "wrong_count"] += 1
-                        hint_msg = f"메모 힌트: \"{item['last_memo']}\"" if item["last_memo"] else "저장된 메모 없음"
+                        memo_val = item["last_memo"]
+                        hint_msg = f"메모 힌트: '{memo_val}'" if memo_val else "저장된 메모 없음"
                         st.error(f"[오답] **{w}** ({m}) — **{q_sec}초** | {hint_msg}")
 
                     recorded_und = 2 if (is_correct and is_slow) else 3
@@ -1014,14 +1219,14 @@ elif menu == "TEST · 실전 스피드 퀴즈":
                 st.subheader(f"채점 완료: {len(deck)}문제 중 {correct_cnt}개 정답 ({round(correct_cnt/len(deck)*100, 1)}% · 평균 {current_test_avg}초)")
 
 # ---------------------------------------------------------
-# 5. RECORDS (날짜별 학습한 단어 · 시험 본 단어 · 정답 수 상세 기록 창)
+# 6. RECORDS (날짜별 학습한 단어 · 시험 본 단어 · 정답 수 상세 기록 창)
 # ---------------------------------------------------------
 elif menu == "RECORDS · 일별 학습 기록":
     st.title(f"{display_name} 님의 일별 학습 & 시험 기록")
     st.caption("날짜별로 학습한 단어 수, 시험 본 단어 수, 정답 수 및 단어별 상세 결과를 확인합니다.")
 
     if logs_df.empty:
-        st.info("아직 저장된 학습 및 시험 기록이 없습니다. STUDY 또는 TEST를 진행하면 이곳에 자동 기록됩니다.")
+        st.info("아직 저장된 학습 및 시험 기록이 없습니다. WORKSHEET, STUDY 또는 TEST를 진행하면 이곳에 자동 기록됩니다.")
     else:
         today_str = datetime.now().strftime("%Y-%m-%d")
         all_dates = sorted(logs_df["date"].dropna().unique().tolist(), reverse=True)
@@ -1067,7 +1272,7 @@ elif menu == "RECORDS · 일별 학습 기록":
         selected_date = st.selectbox("조회할 날짜를 선택하세요", all_dates, index=0)
         day_logs = logs_df[logs_df["date"] == selected_date].copy()
 
-        tab_d_test, tab_d_study = st.tabs(["해당 날짜 시험 본 단어 내역", "해당 날짜 학습한 단어 내역"])
+        tab_d_test, tab_d_study = st.tabs(["해당 날짜 시험 · 학습지 내역", "해당 날짜 학습 모드 내역"])
 
         with tab_d_test:
             d_test = day_logs[day_logs["quiz_result"].notna()].copy()
@@ -1078,7 +1283,7 @@ elif menu == "RECORDS · 일별 학습 기록":
                 meaning_map = dict(zip(words_df["word"], words_df["meaning"]))
                 d_test["뜻"] = d_test["word"].map(meaning_map).fillna("-")
                 show_test = d_test[["word", "part_of_speech", "뜻", "결과", "response_sec", "memo"]].iloc[::-1]
-                show_test.columns = ["단어", "품사", "뜻", "채점 결과", "개별 응답 시간(초)", "메모"]
+                show_test.columns = ["단어", "품사", "뜻", "채점 결과", "개별 응답 시간(초)", "구분/메모"]
                 st.dataframe(show_test, use_container_width=True, hide_index=True)
 
         with tab_d_study:
@@ -1093,7 +1298,7 @@ elif menu == "RECORDS · 일별 학습 기록":
                 st.dataframe(show_study, use_container_width=True, hide_index=True)
 
 # ---------------------------------------------------------
-# 6. CHALLENGE (나와의 대결 & 성공 뱃지)
+# 7. CHALLENGE (나와의 대결 & 성공 뱃지)
 # ---------------------------------------------------------
 elif menu == "CHALLENGE · 목표 & 뱃지":
     st.title("나와의 대결 (Self-Challenge) & 성공 뱃지")
@@ -1105,7 +1310,7 @@ elif menu == "CHALLENGE · 목표 & 뱃지":
 
     st.subheader("어제의 나 vs 오늘의 나")
     if total_q == 0:
-        st.info("아직 퀴즈 기록이 없습니다. 시험을 한 번 치르면 기록 비교가 시작됩니다.")
+        st.info("아직 퀴즈 기록이 없습니다. 학습지나 시험을 한 번 치르면 기록 비교가 시작됩니다.")
     else:
         quiz_logs["quiz_result"] = quiz_logs["quiz_result"].astype(float)
         today_logs = quiz_logs[quiz_logs["date"] == today_str]
@@ -1124,8 +1329,8 @@ elif menu == "CHALLENGE · 목표 & 뱃지":
     mastered_cnt = len(analyzed_df[analyzed_df["memory_stage"] == "장기 기억 정착 (Mastered)"])
 
     badges = [
-        ("Level 1 · 첫 발걸음", "첫 번째 퀴즈 응시 완료", total_q >= 1),
-        ("Level 2 · 꾸준한 학습자", "누적 20문제 이상 퀴즈 풀이 달성", total_q >= 20),
+        ("Level 1 · 첫 발걸음", "첫 번째 학습지/퀴즈 응시 완료", total_q >= 1),
+        ("Level 2 · 꾸준한 학습자", "누적 20문제 이상 풀이 달성", total_q >= 20),
         (f"Level 3 · 목표 달성 ({goal_target}%)", f"누적 정답률 {goal_target}% 이상 돌파", total_q >= 5 and my_acc >= goal_target),
         ("Level 4 · 장기 기억 정착가", "장기 기억 정착 단어 5개 이상 달성", mastered_cnt >= 5),
         ("Level 5 · 토익 어휘 고수", "누적 50문제 이상 & 정답률 90% 이상", total_q >= 50 and my_acc >= 90.0),
@@ -1139,7 +1344,7 @@ elif menu == "CHALLENGE · 목표 & 뱃지":
             col.warning(f"**{title}**\n\n[미달성]\n\n({desc})")
 
 # ---------------------------------------------------------
-# 7. WRONG NOTE (정답률 60% 미만 오답노트)
+# 8. WRONG NOTE (정답률 60% 미만 오답노트)
 # ---------------------------------------------------------
 elif menu == "WRONG NOTE · 취약 오답노트":
     st.title("복습 필요 단어장 (정답률 60% 미만)")

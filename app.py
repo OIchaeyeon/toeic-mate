@@ -34,7 +34,7 @@ components.html(
 )
 
 def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str):
-    """전체 웹: iOS 미니멀 무드 / 학습지: 3D 책장 주르륵 펼침 + 양면 종이 교재 아날로그 무드"""
+    """전체 웹: iOS 미니멀 무드 유지 / 학습지: 서점 책등 책장 + 양면 종이 교재 + 블라인드 & 빨간펜 채점"""
     size_map = {
         "작게 (14px)": 14,
         "보통 (16px)": 16,
@@ -54,7 +54,7 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap');
 
-        /* 1. 전체 웹 페이지: 깔끔한 iOS 무드 (#F2F2F7) */
+        /* 1. 전체 웹 페이지: iOS 미니멀 색감 유지 (#F2F2F7) */
         .stApp {{
             background-color: #F2F2F7 !important;
             color: #1D1D1F !important;
@@ -97,7 +97,7 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
 
         /* 2. iOS 사이드바 */
         section[data-testid="stSidebar"] {{
-            background-color: rgba(255, 255, 255, 0.92) !important;
+            background-color: rgba(255, 255, 255, 0.94) !important;
             backdrop-filter: blur(20px) !important;
             border-right: 1px solid #E5E5EA !important;
         }}
@@ -175,93 +175,106 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15) !important;
         }}
 
-        /* 7. 1번째 레퍼런스 이미지: 주르륵 펼쳐지는 책장(Accordion Spread) 뷰어 */
-        .book-shelf-stage {{
-            background: linear-gradient(180deg, #3D455C 0%, #2C3345 100%);
-            border-radius: 24px;
-            padding: 2.2rem 1.5rem 2.4rem 1.5rem;
-            color: #FFFFFF;
-            text-align: center;
-            box-shadow: 0 18px 40px rgba(28, 33, 48, 0.18);
-            margin-bottom: 1.2rem;
-            overflow: hidden;
+        /* 7. 서점에 책등(Spine)이 착착 꽂혀 있는 iOS 톤 책장 UI */
+        .bookshelf-wrapper {{
+            background: #FFFFFF;
+            border: 1px solid #E5E5EA;
+            border-radius: 22px;
+            padding: 1.6rem 1.4rem 0 1.4rem;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
+            margin-bottom: 1rem;
         }}
-        .accordion-fan {{
+        .bookshelf-row {{
             display: flex;
+            align-items: flex-end;
             justify-content: center;
-            align-items: center;
-            gap: 0px;
-            margin: 1.6rem auto 1.2rem auto;
-            perspective: 1400px;
+            gap: 14px;
+            padding: 0.8rem 1rem 0 1rem;
+            overflow-x: auto;
         }}
-        .fan-leaf-left {{
-            width: 34px;
+        .book-spine {{
+            width: 84px;
             height: 230px;
-            border-radius: 8px 0 0 8px;
-            box-shadow: -4px 6px 14px rgba(0,0,0,0.28);
-            transform: rotateY(28deg);
-            margin-right: -12px;
-            border-left: 1px solid rgba(255,255,255,0.25);
-        }}
-        .fan-leaf-right {{
-            width: 34px;
-            height: 230px;
-            border-radius: 0 8px 8px 0;
-            box-shadow: 4px 6px 14px rgba(0,0,0,0.28);
-            transform: rotateY(-28deg);
-            margin-left: -12px;
-            border-right: 1px solid rgba(255,255,255,0.25);
-        }}
-        .fan-center-spread {{
-            width: 340px;
-            height: 256px;
-            background: #FAF8F3;
-            border-radius: 12px;
+            border-radius: 8px 8px 2px 2px;
+            padding: 14px 8px;
             display: flex;
-            box-shadow: 0 16px 36px rgba(0,0,0,0.38);
-            z-index: 10;
-            color: #1D1D1F;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
             position: relative;
-            overflow: hidden;
-            border: 1px solid #E5DFD3;
+            box-shadow: -3px 0 8px rgba(0,0,0,0.06), inset 3px 0 6px rgba(255,255,255,0.6), inset -3px 0 6px rgba(0,0,0,0.08);
+            transition: transform 0.22s ease;
         }}
-        .fan-center-spread::after {{
-            content: "";
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 50%;
-            width: 18px;
-            transform: translateX(-50%);
-            background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.08) 50%, rgba(0,0,0,0) 100%);
+        .book-spine:hover {{
+            transform: translateY(-6px);
+        }}
+        .book-spine-done {{
+            background: linear-gradient(180deg, #E8F3FF 0%, #D1E7FF 100%);
+            border: 1px solid #99C9FF;
+            color: #0055B3;
+        }}
+        .book-spine-active {{
+            background: linear-gradient(180deg, #3395FF 0%, #007AFF 100%);
+            border: 1px solid #0062CC;
+            color: #FFFFFF;
+            height: 244px;
+            box-shadow: 0 10px 22px rgba(0, 122, 255, 0.28), inset 3px 0 6px rgba(255,255,255,0.35);
+        }}
+        .book-spine-locked {{
+            background: linear-gradient(180deg, #F2F2F7 0%, #E5E5EA 100%);
+            border: 1px solid #D1D1D6;
+            color: #8E8E93;
+        }}
+        .spine-band {{
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.45);
+            border-radius: 2px;
+        }}
+        .spine-vertical-title {{
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            font-weight: 700;
+            font-size: 13px;
+            letter-spacing: 0.04em;
+            max-height: 120px;
+        }}
+        .bookshelf-ledge {{
+            height: 14px;
+            background: linear-gradient(180deg, #E5E5EA 0%, #D1D1D6 100%);
+            border-radius: 0 0 14px 14px;
+            margin: 0 -1.4rem;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
         }}
 
         /* 8. 양면 학습지 펼침 애니메이션 */
         @keyframes spreadPagesOpen {{
             0% {{
                 opacity: 0;
-                transform: perspective(1600px) scaleX(0.86) rotateX(4deg);
+                transform: perspective(1600px) scaleX(0.92);
             }}
             100% {{
                 opacity: 1;
-                transform: perspective(1600px) scaleX(1) rotateX(0deg);
+                transform: perspective(1600px) scaleX(1);
             }}
         }}
         .analog-spread-animate {{
-            animation: spreadPagesOpen 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: spreadPagesOpen 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }}
 
-        /* 9. 4번째 레퍼런스 이미지: 실제 종이 교재 양면 레이아웃 (Left & Right Pages) */
+        /* 9. 실제 종이 교재 양면 레이아웃 (Left & Right Pages) */
         .paper-page-left {{
             background-color: #FAF8F3;
             background-image: radial-gradient(#E5E0D5 0.6px, transparent 0.6px);
             background-size: 16px 16px;
             border: 1px solid #DFD9CC;
             border-right: 2px solid #D3CCBE;
-            border-radius: 14px 4px 4px 14px;
-            padding: 1.6rem 1.5rem;
-            box-shadow: -6px 8px 24px rgba(0, 0, 0, 0.06), inset -12px 0 18px -10px rgba(0, 0, 0, 0.07);
+            border-radius: 16px 4px 4px 16px;
+            padding: 1.5rem 1.4rem;
+            box-shadow: -6px 8px 24px rgba(0, 0, 0, 0.05), inset -12px 0 18px -10px rgba(0, 0, 0, 0.06);
             font-family: 'Noto Serif KR', 'Pretendard', serif;
+            min-height: 620px;
         }}
         .paper-page-right {{
             background-color: #FAF8F3;
@@ -269,10 +282,23 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             background-size: 16px 16px;
             border: 1px solid #DFD9CC;
             border-left: 2px solid #D3CCBE;
-            border-radius: 4px 14px 14px 4px;
-            padding: 1.6rem 1.5rem;
-            box-shadow: 6px 8px 24px rgba(0, 0, 0, 0.06), inset 12px 0 18px -10px rgba(0, 0, 0, 0.07);
+            border-radius: 4px 16px 16px 4px;
+            padding: 1.5rem 1.4rem;
+            box-shadow: 6px 8px 24px rgba(0, 0, 0, 0.05), inset 12px 0 18px -10px rgba(0, 0, 0, 0.06);
             font-family: 'Noto Serif KR', 'Pretendard', serif;
+            min-height: 620px;
+        }}
+        .blind-cover-sheet {{
+            background: linear-gradient(180deg, #F9F9FB 0%, #EFEFF4 100%);
+            border: 1.5px dashed #C7C7CC;
+            border-radius: 16px 4px 4px 16px;
+            padding: 4rem 1.5rem;
+            text-align: center;
+            min-height: 620px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
         }}
         .lesson-header-box {{
             display: flex;
@@ -280,15 +306,15 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             gap: 12px;
             border-bottom: 2px solid #2C2C2E;
             padding-bottom: 10px;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }}
         .lesson-badge {{
-            background: #89B4C4;
+            background: #007AFF;
             color: #FFFFFF;
             font-weight: 800;
-            font-size: 18px;
-            padding: 6px 12px;
-            border-radius: 6px;
+            font-size: 16px;
+            padding: 5px 11px;
+            border-radius: 8px;
             font-family: -apple-system, sans-serif;
         }}
         .section-alpha-bar {{
@@ -298,7 +324,7 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             border-top: 1.5px solid #2C2C2E;
             border-bottom: 1px solid #C7C2B6;
             padding: 5px 4px;
-            margin: 14px 0 10px 0;
+            margin: 12px 0 9px 0;
             font-size: 14px;
             font-weight: 700;
             color: #1D1D1F;
@@ -320,56 +346,56 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             color: #FFFFFF;
             font-size: 10px;
             padding: 2px 7px;
-            border-radius: 3px;
+            border-radius: 4px;
             font-family: -apple-system, sans-serif;
-            letter-spacing: 0.04em;
         }}
         .grammar-rule-box {{
             background: #F2EFE7;
             border: 1px solid #DCD6C8;
-            border-radius: 6px;
+            border-radius: 8px;
             padding: 9px 12px;
             font-size: 13px;
             color: #3A3A3C;
-            margin-top: 8px;
-            margin-bottom: 12px;
+            margin-top: 10px;
+            margin-bottom: 10px;
         }}
         .exercises-title {{
             text-align: center;
-            font-size: 20px;
+            font-size: 19px;
             font-weight: 800;
             letter-spacing: 0.14em;
-            color: #3A3A3C;
+            color: #1D1D1F;
             border-bottom: 2px solid #2C2C2E;
             padding-bottom: 8px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             font-family: -apple-system, sans-serif;
         }}
 
-        /* 10. 2·3번째 레퍼런스 이미지: 빨간 펜 손글씨 & 형광펜 첨삭 효과 */
-        .red-pen-check {{
+        /* 10. 문제 바로 위 빨간펜 O / X 인라인 채점 표시 */
+        .inline-grade-ok {{
+            display: inline-block;
             color: #D93829;
-            font-family: 'Caveat', cursive;
-            font-size: 22px;
-            font-weight: 700;
+            border: 2px solid #D93829;
+            border-radius: 999px;
+            padding: 1px 10px;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 4px;
+            background: rgba(255, 255, 255, 0.85);
         }}
-        .red-pen-note {{
-            color: #C92A2A;
-            background: rgba(255, 235, 235, 0.75);
-            border-left: 3px solid #D93829;
-            padding: 6px 10px;
-            border-radius: 4px;
-            font-size: 13px;
-            margin-top: 4px;
-            margin-bottom: 8px;
+        .inline-grade-wrong {{
+            display: inline-block;
+            color: #D93829;
+            background: #FFF0F0;
+            border: 1.5px solid #D93829;
+            border-radius: 8px;
+            padding: 3px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 4px;
         }}
         .highlighter-yellow {{
             background: linear-gradient(transparent 45%, #FFF066 45%);
-            padding: 0 3px;
-            font-weight: 600;
-        }}
-        .highlighter-green {{
-            background: linear-gradient(transparent 45%, #B8F2A6 45%);
             padding: 0 3px;
             font-weight: 600;
         }}
@@ -495,7 +521,7 @@ def enable_worksheet_enter_navigation():
                                 input.blur();
                                 setTimeout(() => {
                                     const buttons = Array.from(doc.querySelectorAll("button"));
-                                    const submitBtn = buttons.find(b => b.innerText.includes("학습지 채점 및 빨간펜 첨삭하기"));
+                                    const submitBtn = buttons.find(b => b.innerText.includes("학습지 채점하기"));
                                     if (submitBtn) submitBtn.click();
                                 }, 100);
                             }
@@ -509,7 +535,7 @@ def enable_worksheet_enter_navigation():
         height=0,
     )
 
-# 기본 디자인 시스템 적용
+# 기본 iOS 디자인 시스템 적용
 apply_ios_and_analog_workbook_system("보통 (16px)", "기본 산세리프 (SF Pro / Pretendard)")
 
 # =========================================================
@@ -585,7 +611,6 @@ analyzed_df, my_acc = analyze_performance(words_df, logs_df)
 if "memory_stage" not in analyzed_df.columns:
     analyzed_df["memory_stage"] = "미학습 (New)"
 
-# 스피드 덱 시험을 학습지(WORKSHEET · 스피드 덱 학습지) 안으로 통합한 7개 메뉴
 MENU_ITEMS = [
     "HOME · 기억 정착 & 성장",
     "WORKSHEET · 아날로그 학습지 & 시험",
@@ -687,7 +712,7 @@ if menu == "HOME · 기억 정착 & 성장":
         target_acc = st.slider("나의 목표 정답률 설정 (%)", 50, 100, 80)
         st.progress(min(my_acc / target_acc, 1.0) if target_acc > 0 else 0.0)
         if total_tested == 0:
-            st.caption("아직 시험 기록이 없습니다. WORKSHEET 탭에서 오늘의 학습지를 펼쳐 학습을 시작해보세요.")
+            st.caption("아직 시험 기록이 없습니다. WORKSHEET 탭에서 챕터 학습지를 펼쳐 학습을 시작해보세요.")
         elif my_acc >= target_acc:
             st.success(f"목표 정답률({target_acc}%)을 달성했습니다. (현재 {my_acc}%)")
         else:
@@ -737,7 +762,7 @@ if menu == "HOME · 기억 정착 & 성장":
                 st.bar_chart(pos_perf.set_index("품사"))
 
 # ---------------------------------------------------------
-# 2. WORKSHEET (1번 사진 주르륵 펼침 책장 + 4번 사진 양면 종이 교재 + 2·3번 사진 아날로그 빨간펜 첨삭)
+# 2. WORKSHEET (서점 책등 책장 + 챕터 잠금해제 + 왼쪽 블라인드 + 문제 위 빨간펜 O/X + 전/후 페이지 이동)
 # ---------------------------------------------------------
 elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
     today_dt = datetime.now()
@@ -745,250 +770,286 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
     weekday_str = today_dt.strftime("%Y. %m. %d (%a)")
 
     quiz_logs = logs_df.dropna(subset=["quiz_result"]).copy()
-    # 누적 완료 회차(호수) 및 권수 계산 (10회차 = 1권 완성)
-    completed_sessions = len(quiz_logs) // 8 if not quiz_logs.empty else 0
-    current_issue = completed_sessions + 1
-    volume_num = ((current_issue - 1) // 10) + 1
-    page_in_vol = ((current_issue - 1) % 10) + 1
+
+    # 챕터 해금 시스템: 누적 16문제(약 2회차) 풀이마다 다음 Chapter 책 잠금 해제!
+    total_solved_q = len(quiz_logs)
+    unlocked_chapter = min((total_solved_q // 16) + 1, 5)
+
+    CHAPTERS = [
+        {"num": 1, "title": "Chapter 1 · 기초 어휘 정착", "sub": "핵심 빈출 & 품사 패턴"},
+        {"num": 2, "title": "Chapter 2 · 문맥 추론 완성", "sub": "Part 5 실전 문장 적용"},
+        {"num": 3, "title": "Chapter 3 · 청취 & 스펠링", "sub": "다국적 발음 인출 훈련"},
+        {"num": 4, "title": "Chapter 4 · 고득점 패러프레이징", "sub": "유사 의미 & 파생어 정복"},
+        {"num": 5, "title": "Chapter 5 · 실전 마스터 종합", "sub": "장기 기억 최종 검증"},
+    ]
 
     if "ws_unfolded" not in st.session_state:
         st.session_state.ws_unfolded = False
+    if "active_chapter" not in st.session_state:
+        st.session_state.active_chapter = unlocked_chapter
+    if "ws_pages" not in st.session_state:
+        st.session_state.ws_pages = []  # 각 페이지별 덱, 답안, 채점결과 저장 히스토리
+    if "ws_page_idx" not in st.session_state:
+        st.session_state.ws_page_idx = 0
+
+    def create_new_worksheet_page(chapter_num: int):
+        ws_deck, est_t = create_smart_deck(analyzed_df, available_minutes=float(avail_min))
+        target_len = min(max(len(ws_deck), 4), 8)
+        deck_slice = ws_deck[:target_len]
+
+        all_meanings = words_df["meaning"].dropna().unique().tolist()
+        all_words = words_df["word"].dropna().unique().tolist()
+        mc_choices = {}
+        audio_cache = {}
+
+        for idx, item in enumerate(deck_slice):
+            w = item["word"]
+            q_type = idx % 4
+            if q_type == 0:
+                distractors = [m for m in all_meanings if m != item["meaning"]]
+                opts = random.sample(distractors, min(3, len(distractors))) + [item["meaning"]]
+                random.shuffle(opts)
+                mc_choices[f"A_{w}"] = opts
+            elif q_type == 1:
+                distractors = [x for x in all_words if x.lower() != w.lower()]
+                opts = random.sample(distractors, min(3, len(distractors))) + [w]
+                random.shuffle(opts)
+                mc_choices[f"B_{w}"] = opts
+            elif q_type == 2:
+                try:
+                    audio_cache[w] = generate_toeic_audio(w)
+                except Exception:
+                    audio_cache[w] = None
+
+        return {
+            "chapter": chapter_num,
+            "deck": deck_slice,
+            "est_time": est_t,
+            "mc_choices": mc_choices,
+            "audio_cache": audio_cache,
+            "start_time": time.time(),
+            "q_timestamps": {},
+            "graded": False,
+            "grade_results": {},  # q_num -> {"ok": bool, "user_ans": str, "correct_disp": str, "sec": float, "slow": bool, "comment": str}
+            "avg_sec": 0.0,
+            "score_pct": 0.0,
+            "margin_note": "",
+        }
 
     def record_ws_timestamp(q_idx: int):
-        now_t = time.time()
-        ts_dict = st.session_state.get("ws_q_timestamps", {})
-        ts_dict[q_idx] = now_t
-        st.session_state.ws_q_timestamps = ts_dict
+        pages = st.session_state.get("ws_pages", [])
+        p_idx = st.session_state.get("ws_page_idx", 0)
+        if 0 <= p_idx < len(pages):
+            pages[p_idx]["q_timestamps"][q_idx] = time.time()
 
     # -----------------------------------------------------
-    # [상태 A] 1번째 레퍼런스 이미지: 학습지가 주르륵 펼쳐져 쌓인 아코디언 책장 뷰
+    # [상태 A] 대기 상태: 어두운 상단 띠 제거 + 서점에 책등이 착착 꽂혀 있는 iOS 책장 뷰
     # -----------------------------------------------------
     if not st.session_state.ws_unfolded:
-        # 좌우로 쌓인 학습지 권/페이지 색상 팔레트 (1번 이미지처럼 다채로운 표지 결 표현)
-        left_palette = ["#EAE6DF", "#1F293D", "#F4F1EA", "#D97B29", "#EFECE4", "#9AA5B1"]
-        right_palette = ["#829AB1", "#FAF8F3", "#3E4C59", "#E6E2D8", "#52606D", "#D9E2EC"]
+        st.title(f"{display_name} 님의 토익 학습지 서가")
+        st.caption(f"책을 한 권씩 학습해 잠금을 해제하세요. (현재 Chapter {unlocked_chapter}까지 열림 · 다음 챕터 해금까지 {max(0, unlocked_chapter * 16 - total_solved_q)}문제 남음)")
 
-        # 학습 누적량에 따라 좌우에 쌓이는 페이지 장수 증가 (최소 3장 ~ 최대 6장)
-        leaf_count = min(max(3, current_issue + 2), 6)
-        left_leaves_html = "".join(
-            f'<div class="fan-leaf-left" style="background:{left_palette[i % len(left_palette)]}; height:{215 + i*4}px;"></div>'
-            for i in range(leaf_count)
-        )
-        right_leaves_html = "".join(
-            f'<div class="fan-leaf-right" style="background:{right_palette[i % len(right_palette)]}; height:{235 - i*4}px;"></div>'
-            for i in range(leaf_count)
-        )
+        # 서점 책등(Spine) 책장 HTML 렌더링
+        spines_html = ""
+        for ch in CHAPTERS:
+            c_num = ch["num"]
+            if c_num < unlocked_chapter:
+                status_cls = "book-spine-done"
+                badge_txt = "✓ 완료"
+            elif c_num == unlocked_chapter:
+                status_cls = "book-spine-active"
+                badge_txt = "▶ 학습중"
+            else:
+                status_cls = "book-spine-locked"
+                badge_txt = "🔒 잠금"
+
+            spines_html += f"""
+            <div class="book-spine {status_cls}">
+                <div>
+                    <div style="font-size:10px; font-weight:800; letter-spacing:0.05em;">CH.{c_num}</div>
+                    <div class="spine-band" style="margin-top:5px;"></div>
+                </div>
+                <div class="spine-vertical-title">Chapter {c_num}</div>
+                <div>
+                    <div class="spine-band" style="margin-bottom:5px;"></div>
+                    <div style="font-size:10px; font-weight:700;">{badge_txt}</div>
+                </div>
+            </div>
+            """
 
         st.markdown(
             f"""
-            <div class="book-shelf-stage">
-                <div style="font-size:26px; font-weight:700; letter-spacing:-0.02em;">Daily Workbook</div>
-                <div style="font-size:13px; color:#CBD2D9; margin-top:4px;">
-                    ✓ 제 {volume_num}권 · 누적 {current_issue}번째 학습지 (학습할수록 좌우 페이지가 두껍게 쌓입니다)
+            <div class="bookshelf-wrapper">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span style="font-size:14px; font-weight:700; color:#1D1D1F;">TOEIC Mate Series · Chapter 1 ~ 5</span>
+                    <span style="font-size:12px; color:#8E8E93;">누적 풀이 {total_solved_q}문항 · 정답률 {my_acc}%</span>
                 </div>
-                <div class="accordion-fan">
-                    {left_leaves_html}
-                    <div class="fan-center-spread">
-                        <div style="flex:1; padding:18px 14px; text-align:left; border-right:1px dashed #D8D2C5;">
-                            <div style="display:inline-block; background:#89B4C4; color:#FFF; font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px;">LESSON {volume_num}-{page_in_vol}</div>
-                            <div style="font-size:14px; font-weight:800; margin-top:6px; color:#1D1D1F;">오늘의 핵심 어휘</div>
-                            <div style="font-size:10px; color:#6E6E73; margin-top:4px;">스피드 덱 알고리즘 선별</div>
-                            <div style="margin-top:12px; font-family:'Caveat', cursive; font-size:16px; color:#4A4A45;">
-                                Study Smart,<br>Every Single Day!
-                            </div>
-                            <div style="margin-top:16px; border-top:1px solid #E5DFD3; padding-top:8px; font-size:10px; color:#86868B;">
-                                누적 정답률: {my_acc}%
-                            </div>
-                        </div>
-                        <div style="flex:1; padding:18px 14px; text-align:left;">
-                            <div style="font-size:11px; font-weight:800; letter-spacing:0.1em; color:#3A3A3C; text-align:center;">EXERCISES</div>
-                            <div style="font-size:10px; color:#6E6E73; margin-top:8px;">A. 핵심 어휘 뜻 매칭</div>
-                            <div style="font-size:10px; color:#6E6E73; margin-top:4px;">B. Part 5 문맥 빈칸 추론</div>
-                            <div style="font-size:10px; color:#6E6E73; margin-top:4px;">C. 원어민 LC 발음 청취</div>
-                            <div style="font-size:10px; color:#6E6E73; margin-top:4px;">D. 실전 영단어 쓰기</div>
-                            <div style="margin-top:18px; text-align:right; font-family:'Caveat', cursive; font-size:18px; color:#D93829;">
-                                Ready to unfold?
-                            </div>
-                        </div>
-                    </div>
-                    {right_leaves_html}
+                <div class="bookshelf-row">
+                    {spines_html}
                 </div>
-                <div style="font-size:12px; color:#BCCCDC;">
-                    {weekday_str} · {display_name} 님의 개인 맞춤형 아날로그 학습지 & 스피드 덱 시험
-                </div>
+                <div class="bookshelf-ledge"></div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        c_sp1, c_open, c_sp2 = st.columns([1.2, 1.6, 1.2])
-        with c_open:
-            if st.button(f"제 {volume_num}권 {page_in_vol}호 학습지 양면 펼치기", type="primary", use_container_width=True):
-                ws_deck, est_t = create_smart_deck(analyzed_df, available_minutes=float(avail_min))
-                # 양면 교재 구성을 위해 최소 4문제 ~ 최대 8문제(A, B, C, D 각 2문제씩) 구성
-                target_len = min(max(len(ws_deck), 4), 8)
-                st.session_state.worksheet_deck = ws_deck[:target_len]
-                st.session_state.ws_est_time = est_t
-                st.session_state.ws_mc_choices = {}
-                st.session_state.ws_audio_cache = {}
-                st.session_state.ws_start_time = time.time()
-                st.session_state.ws_q_timestamps = {}
-                st.session_state.ws_graded = False
-                st.session_state.ws_unfolded = True
-                st.rerun()
+        # 각 챕터별 꺼내기 / 잠금 상태 버튼 그리드
+        ch_cols = st.columns(5)
+        for idx, ch in enumerate(CHAPTERS):
+            c_num = ch["num"]
+            with ch_cols[idx]:
+                with st.container(border=True):
+                    st.markdown(f"**Chapter {c_num}**")
+                    st.caption(ch["sub"])
+                    if c_num < unlocked_chapter:
+                        if st.button("다시 펼치기", key=f"open_ch_{c_num}", use_container_width=True):
+                            st.session_state.active_chapter = c_num
+                            st.session_state.ws_pages = [create_new_worksheet_page(c_num)]
+                            st.session_state.ws_page_idx = 0
+                            st.session_state.ws_unfolded = True
+                            st.rerun()
+                    elif c_num == unlocked_chapter:
+                        if st.button("학습지 꺼내기", key=f"open_ch_{c_num}", type="primary", use_container_width=True):
+                            st.session_state.active_chapter = c_num
+                            if not st.session_state.ws_pages or st.session_state.ws_pages[0]["chapter"] != c_num:
+                                st.session_state.ws_pages = [create_new_worksheet_page(c_num)]
+                                st.session_state.ws_page_idx = 0
+                            st.session_state.ws_unfolded = True
+                            st.rerun()
+                    else:
+                        st.button("🔒 잠금됨", key=f"lock_ch_{c_num}", disabled=True, use_container_width=True)
 
     # -----------------------------------------------------
-    # [상태 B] 4번 사진(양면 교재 펼침) + 2·3번 사진(아날로그 종이 공부 & 빨간펜 첨삭)
+    # [상태 B] 학습지를 펼친 후: 양면 교재 + 왼쪽 블라인드 토글 + 문제 위 빨간펜 O/X + 하단 전후 페이지 이동
     # -----------------------------------------------------
     else:
-        if "worksheet_deck" not in st.session_state or not st.session_state.worksheet_deck:
-            ws_deck, est_t = create_smart_deck(analyzed_df, available_minutes=float(avail_min))
-            st.session_state.worksheet_deck = ws_deck[:8]
-            st.session_state.ws_est_time = est_t
-            st.session_state.ws_mc_choices = {}
-            st.session_state.ws_audio_cache = {}
-            st.session_state.ws_start_time = time.time()
-            st.session_state.ws_q_timestamps = {}
-            st.session_state.ws_graded = False
+        active_ch = st.session_state.active_chapter
+        if not st.session_state.ws_pages:
+            st.session_state.ws_pages = [create_new_worksheet_page(active_ch)]
+            st.session_state.ws_page_idx = 0
 
-        ws_deck = st.session_state.get("worksheet_deck", [])
+        p_idx = st.session_state.ws_page_idx
+        cur_page = st.session_state.ws_pages[p_idx]
+        ws_deck = cur_page["deck"]
         total_q = len(ws_deck)
+        is_graded = cur_page["graded"]
+        grade_results = cur_page["grade_results"]
 
-        # 객관식 보기 & 오디오 미리 캐싱
-        all_meanings = words_df["meaning"].dropna().unique().tolist()
-        all_words = words_df["word"].dropna().unique().tolist()
-        for idx, item in enumerate(ws_deck):
-            w = item["word"]
-            # Section A(앞 25%): 객관식 뜻 고르기 / Section B(다음 25%): Part 5 객관식 빈칸 / Section C(다음 25%): LC 청취 / Section D(나머지): 주관식 스펠링
-            q_type = idx % 4
-            if q_type == 0:
-                ck = f"A_{w}"
-                if ck not in st.session_state.ws_mc_choices:
-                    distractors = [m for m in all_meanings if m != item["meaning"]]
-                    opts = random.sample(distractors, min(3, len(distractors))) + [item["meaning"]]
-                    random.shuffle(opts)
-                    st.session_state.ws_mc_choices[ck] = opts
-            elif q_type == 1:
-                ck = f"B_{w}"
-                if ck not in st.session_state.ws_mc_choices:
-                    distractors = [x for x in all_words if x.lower() != w.lower()]
-                    opts = random.sample(distractors, min(3, len(distractors))) + [w]
-                    random.shuffle(opts)
-                    st.session_state.ws_mc_choices[ck] = opts
-            elif q_type == 2:
-                if w not in st.session_state.ws_audio_cache:
-                    try:
-                        st.session_state.ws_audio_cache[w] = generate_toeic_audio(w)
-                    except Exception:
-                        st.session_state.ws_audio_cache[w] = None
-
-        # 상단 iOS 미니멀 컨트롤 바
-        top_c1, top_c2, top_c3 = st.columns([2.6, 1.2, 1.2])
-        with top_c1:
-            st.caption(f"제 {volume_num}권 {page_in_vol}호 · 스피드 덱 맞춤 출제 ({total_q}문항 · 문항별 인지 속도 자동 측정 중)")
-        with top_c2:
-            if st.button("학습지 책장으로 돌아가기", use_container_width=True):
+        # 상단 iOS 미니멀 컨트롤 바 (책장으로 돌아가기 + 왼쪽 어휘 블라인드 토글)
+        bar1, bar2, bar3 = st.columns([2.2, 1.5, 1.3])
+        with bar1:
+            st.markdown(f"### Chapter {active_ch} · Page {p_idx + 1}")
+            st.caption(f"{weekday_str} · 스피드 덱 맞춤 출제 ({total_q}문항)")
+        with bar2:
+            st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+            blind_left = st.toggle("왼쪽 단어 노트 가리기 (블라인드)", value=False, key=f"blind_toggle_{p_idx}")
+        with bar3:
+            st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+            if st.button("서가(책장)로 돌아가기", use_container_width=True):
                 st.session_state.ws_unfolded = False
-                st.rerun()
-        with top_c3:
-            if st.button("새 학습지 다시 뽑기", use_container_width=True):
-                ws_deck, est_t = create_smart_deck(analyzed_df, available_minutes=float(avail_min))
-                st.session_state.worksheet_deck = ws_deck[:min(max(len(ws_deck), 4), 8)]
-                st.session_state.ws_mc_choices = {}
-                st.session_state.ws_audio_cache = {}
-                st.session_state.ws_start_time = time.time()
-                st.session_state.ws_q_timestamps = {}
-                st.session_state.ws_graded = False
                 st.rerun()
 
         st.markdown('<div class="analog-spread-animate">', unsafe_allow_html=True)
 
-        # 4번 레퍼런스 이미지: 왼쪽 페이지(개념·어휘 정리 노트) & 오른쪽 페이지(EXERCISES 실전 문제지)
+        # 양면 교재 레이아웃 (왼쪽: 어휘/개념 노트 또는 블라인드 커버 | 오른쪽: EXERCISES 실전 문제지)
         left_page, right_page = st.columns([1.0, 1.15], gap="small")
 
         # =================================================
-        # [왼쪽 페이지] LESSON 개념 및 핵심 어휘 정리 노트 (4번 사진 좌측 페이지 구조)
+        # [왼쪽 페이지] 어휘 정리 노트 OR 블라인드 가림막
         # =================================================
         with left_page:
-            st.markdown('<div class="paper-page-left">', unsafe_allow_html=True)
-            st.markdown(
-                f"""
-                <div class="lesson-header-box">
-                    <div class="lesson-badge">{volume_num}-{page_in_vol}</div>
-                    <div>
-                        <div style="font-size:11px; color:#89B4C4; font-weight:700; letter-spacing:0.06em;">DAILY LESSON</div>
-                        <div style="font-size:20px; font-weight:700; color:#1D1D1F;">토익 빈출 어휘 & 문맥 패턴</div>
+            if blind_left:
+                st.markdown(
+                    """
+                    <div class="blind-cover-sheet">
+                        <div style="font-size:34px; margin-bottom:10px;">🙈</div>
+                        <div style="font-size:18px; font-weight:700; color:#1D1D1F;">왼쪽 단어 노트 블라인드 중</div>
+                        <div style="font-size:14px; color:#8E8E93; margin-top:8px; max-width:280px; line-height:1.6;">
+                            힌트를 보지 않고 스스로 기억을 떠올려 오른쪽 문제를 풀어보세요.<br>
+                            언제든 상단 스위치를 끄면 다시 볼 수 있습니다.
+                        </div>
                     </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            # 섹션별(A, B, C, D)로 왼쪽 페이지에 어휘·예문·출제 포인트 정리
-            section_meta = [
-                ("A", "핵심 어휘 및 품사 정리", "Focus 001"),
-                ("B", "Part 5 실전 문맥 예문", "Focus 002"),
-                ("C", "원어민 발음 청취 & 강세", "Focus 003"),
-                ("D", "고득점 파생어 & 학습 메모", "Focus 004"),
-            ]
-
-            for sec_idx, (sec_char, sec_title, focus_code) in enumerate(section_meta):
-                sec_items = [ws_deck[i] for i in range(len(ws_deck)) if i % 4 == sec_idx]
-                if not sec_items:
-                    continue
-
+                    """,
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.markdown('<div class="paper-page-left">', unsafe_allow_html=True)
                 st.markdown(
                     f"""
-                    <div class="section-alpha-bar">
-                        <div><span class="alpha-square">{sec_char}</span> {sec_title}</div>
-                        <span class="focus-pill">{focus_code}</span>
+                    <div class="lesson-header-box">
+                        <div class="lesson-badge">CH {active_ch}-{p_idx + 1}</div>
+                        <div>
+                            <div style="font-size:11px; color:#007AFF; font-weight:700; letter-spacing:0.06em;">DAILY LESSON</div>
+                            <div style="font-size:19px; font-weight:700; color:#1D1D1F;">핵심 어휘 & 문맥 패턴 노트</div>
+                        </div>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
 
-                for item in sec_items:
-                    w = item["word"]
-                    pos = item["part_of_speech"]
-                    m = item["meaning"]
-                    ex = item.get("example", "")
-                    memo = item.get("last_memo", "")
+                section_meta = [
+                    ("A", "핵심 어휘 및 품사 정리", "Focus 001"),
+                    ("B", "Part 5 실전 문맥 예문", "Focus 002"),
+                    ("C", "원어민 발음 청취 & 강세", "Focus 003"),
+                    ("D", "고득점 파생어 & 학습 메모", "Focus 004"),
+                ]
+
+                for sec_idx, (sec_char, sec_title, focus_code) in enumerate(section_meta):
+                    sec_items = [ws_deck[i] for i in range(len(ws_deck)) if i % 4 == sec_idx]
+                    if not sec_items:
+                        continue
 
                     st.markdown(
-                        f"<div><span class='highlighter-yellow'><b>{w}</b></span> <code>({pos})</code> — {m}</div>",
-                        unsafe_allow_html=True,
-                    )
-                    if ex:
-                        st.markdown(f"<div style='font-size:13px; color:#4A4A45; margin-left:10px;'>· <i>{ex}</i></div>", unsafe_allow_html=True)
-                    if memo:
-                        st.markdown(f"<div style='font-size:12px; color:#2B6CB0; margin-left:10px;'>✎ 메모: {memo}</div>", unsafe_allow_html=True)
-
-                # 하단 문법/학습 팁 박스 (4번 이미지 좌측 하단 박스 디테일)
-                if sec_idx == 0:
-                    st.markdown(
-                        """
-                        <div class="grammar-rule-box">
-                            <b>① 품사별 자리 공식:</b> 부사(<code>-ly</code>)는 형용사·동사를 수식하며, 명사 앞에는 형용사가 위치합니다.<br>
-                            <b>② 오답 소거 팁:</b> 해석 전에 빈칸 앞뒤의 전치사·관사 구조를 먼저 확인하세요.
+                        f"""
+                        <div class="section-alpha-bar">
+                            <div><span class="alpha-square">{sec_char}</span> {sec_title}</div>
+                            <span class="focus-pill">{focus_code}</span>
                         </div>
                         """,
                         unsafe_allow_html=True,
                     )
 
-            # 아날로그 손글씨 여백 메모란 (2·3번 사진처럼 여백에 직접 필기하는 공간)
-            st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
-            st.markdown("**✎ Margin Note (여백 필기란)**")
-            ws_margin_note = st.text_area(
-                "여백 필기",
-                placeholder="오른쪽 문제를 풀면서 헷갈리는 선지 이유나 문장 구조를 여백에 적어보세요...",
-                height=95,
-                label_visibility="collapsed",
-                key="ws_margin_note_input"
-            )
-            st.markdown('</div>', unsafe_allow_html=True)
+                    for item in sec_items:
+                        w = item["word"]
+                        pos = item["part_of_speech"]
+                        m = item["meaning"]
+                        ex = item.get("example", "")
+                        memo = item.get("last_memo", "")
+
+                        st.markdown(
+                            f"<div><span class='highlighter-yellow'><b>{w}</b></span> <code>({pos})</code> — {m}</div>",
+                            unsafe_allow_html=True,
+                        )
+                        if ex:
+                            st.markdown(f"<div style='font-size:13px; color:#4A4A45; margin-left:10px;'>· <i>{ex}</i></div>", unsafe_allow_html=True)
+                        if memo:
+                            st.markdown(f"<div style='font-size:12px; color:#007AFF; margin-left:10px;'>✎ 메모: {memo}</div>", unsafe_allow_html=True)
+
+                    if sec_idx == 0:
+                        st.markdown(
+                            """
+                            <div class="grammar-rule-box">
+                                <b>① 품사별 자리 공식:</b> 부사(<code>-ly</code>)는 형용사·동사를 수식하며, 명사 앞에는 형용사가 위치합니다.<br>
+                                <b>② 블라인드 학습 팁:</b> 단어를 훑어본 뒤 상단 <b>블라인드 스위치</b>를 켜고 문제를 풀면 장기 기억 정착률이 2배 높아집니다.
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+
+                st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+                st.markdown("**✎ Margin Note (여백 필기란)**")
+                cur_page["margin_note"] = st.text_area(
+                    "여백 필기",
+                    value=cur_page.get("margin_note", ""),
+                    placeholder="오른쪽 문제를 풀면서 헷갈리는 선지 이유나 문장 구조를 적어보세요...",
+                    height=85,
+                    label_visibility="collapsed",
+                    key=f"ws_margin_note_{p_idx}"
+                )
+                st.markdown('</div>', unsafe_allow_html=True)
 
         # =================================================
-        # [오른쪽 페이지] EXERCISES 실전 문제지 (4번 사진 우측 페이지 구조 + 스피드 덱 시험 통합)
+        # [오른쪽 페이지] EXERCISES 실전 문제지 (채점 시 문제 바로 위 빨간펜 O / X 표시)
         # =================================================
         with right_page:
             st.markdown('<div class="paper-page-right">', unsafe_allow_html=True)
@@ -996,7 +1057,6 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
 
             user_answers = []
 
-            # A, B, C, D 4가지 다양한 문제 형식으로 가독성 있게 배치
             exercise_groups = [
                 (0, "A", "다음 영어 단어의 가장 알맞은 우리말 뜻을 고르세요."),
                 (1, "B", "문맥상 빈칸 (     )에 들어갈 알맞은 어휘를 선택하세요."),
@@ -1024,17 +1084,32 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                     w = item["word"]
                     ex = item.get("example", "")
 
+                    # ★ 채점 완료 상태라면 문제 바로 위에 빨간펜 동그라미(⭕) 또는 틀린 부분(❌) 표시
+                    if is_graded and q_num in grade_results:
+                        res = grade_results[q_num]
+                        if res["ok"]:
+                            st.markdown(
+                                f"<div class='inline-grade-ok'>⭕ 정답 ({res['sec']}초)</div>",
+                                unsafe_allow_html=True,
+                            )
+                        else:
+                            st.markdown(
+                                f"<div class='inline-grade-wrong'>❌ 오답 · 내 답안: <s>{res['user_ans'] or '미입력'}</s> → 정답: <b>{res['correct_disp']}</b></div>",
+                                unsafe_allow_html=True,
+                            )
+
                     # 유형 A: 객관식 뜻 고르기
                     if q_type == 0:
                         st.markdown(f"**({q_num})** `[{item['part_of_speech']}]` **{w}**")
-                        opts = st.session_state.ws_mc_choices.get(f"A_{w}", [item["meaning"]])
+                        opts = cur_page["mc_choices"].get(f"A_{w}", [item["meaning"]])
                         sel = st.radio(
                             f"{q_num}번 선택",
                             opts,
                             index=None,
                             horizontal=True,
-                            key=f"ws_q_{q_num}_{w}",
+                            key=f"ws_p{p_idx}_q{q_num}_{w}",
                             label_visibility="collapsed",
+                            disabled=is_graded,
                             on_change=record_ws_timestamp,
                             args=(q_num,)
                         )
@@ -1047,14 +1122,15 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                             st.markdown(f"**({q_num})** {blank_ex}")
                         else:
                             st.markdown(f"**({q_num})** `[{item['part_of_speech']}]` **'{item['meaning']}'**에 해당하는 영단어는?")
-                        opts = st.session_state.ws_mc_choices.get(f"B_{w}", [w])
+                        opts = cur_page["mc_choices"].get(f"B_{w}", [w])
                         sel = st.radio(
                             f"{q_num}번 선택",
                             opts,
                             index=None,
                             horizontal=True,
-                            key=f"ws_q_{q_num}_{w}",
+                            key=f"ws_p{p_idx}_q{q_num}_{w}",
                             label_visibility="collapsed",
+                            disabled=is_graded,
                             on_change=record_ws_timestamp,
                             args=(q_num,)
                         )
@@ -1063,15 +1139,16 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                     # 유형 C: LC 발음 청취 후 주관식 스펠링 적기
                     elif q_type == 2:
                         st.markdown(f"**({q_num})** 발음을 듣고 스펠링을 적으세요. *(힌트: {item['meaning']})*")
-                        audio_data = st.session_state.ws_audio_cache.get(w)
+                        audio_data = cur_page["audio_cache"].get(w)
                         if audio_data:
                             audio_bytes, accent_label = audio_data
                             st.caption(f"발음 억양: {accent_label}")
                             st.audio(audio_bytes, format="audio/mp3")
                         typed = st.text_input(
                             f"{q_num}번 주관식 답안",
-                            key=f"ws_q_{q_num}_{w}",
+                            key=f"ws_p{p_idx}_q{q_num}_{w}",
                             label_visibility="collapsed",
+                            disabled=is_graded,
                             placeholder=f"({q_num}) 들리는 영단어 입력 (Enter로 다음 칸)",
                             on_change=record_ws_timestamp,
                             args=(q_num,)
@@ -1087,8 +1164,9 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                             st.markdown(f"**({q_num})** `[{item['part_of_speech']}]` **{item['meaning']}**")
                         typed = st.text_input(
                             f"{q_num}번 주관식 답안",
-                            key=f"ws_q_{q_num}_{w}",
+                            key=f"ws_p{p_idx}_q{q_num}_{w}",
                             label_visibility="collapsed",
+                            disabled=is_graded,
                             placeholder=f"({q_num}) 알맞은 영단어 입력 (Enter로 다음 칸)",
                             on_change=record_ws_timestamp,
                             args=(q_num,)
@@ -1096,21 +1174,24 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                         user_answers.append((q_num, q_type, item, typed.strip()))
 
             st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
-            grade_ws_btn = st.button("학습지 채점 및 빨간펜 첨삭하기", type="primary", use_container_width=True)
+            if not is_graded:
+                grade_ws_btn = st.button("학습지 채점하기", type="primary", use_container_width=True)
+            else:
+                grade_ws_btn = False
+                st.success(f"채점 완료 · 점수: {cur_page['score_pct']}점 (문항 위 빨간펜 O/X 표시를 확인하세요)")
+
             st.markdown('</div>', unsafe_allow_html=True)
 
         st.markdown('</div>', unsafe_allow_html=True)
-        enable_worksheet_enter_navigation()
+        if not is_graded:
+            enable_worksheet_enter_navigation()
 
-        # =================================================
-        # 채점 결과: 2·3번 레퍼런스 이미지의 아날로그 빨간펜 V 체크 & 손글씨 첨삭 피드백
-        # =================================================
+        # 채점 처리: 문제 바로 위 O/X 데이터 저장 후 즉시 rerun하여 문제 위에 표시
         if grade_ws_btn:
             submit_time = time.time()
-            start_time = st.session_state.get("ws_start_time", submit_time)
-            ts_dict = st.session_state.get("ws_q_timestamps", {})
+            start_time = cur_page.get("start_time", submit_time)
+            ts_dict = cur_page.get("q_timestamps", {})
 
-            # 문항 번호순 정렬
             user_answers.sort(key=lambda x: x[0])
 
             item_secs = []
@@ -1128,74 +1209,123 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
             current_avg_sec = round(sum(item_secs) / max(len(item_secs), 1), 1)
             new_logs = []
             correct_cnt = 0
+            results_map = {}
 
-            st.markdown("---")
+            for (q_num, q_type, item, u_ans), q_sec in zip(user_answers, item_secs):
+                w = item["word"]
+                m = item["meaning"]
+                q_min = max(round(q_sec / 60.0, 2), 0.1)
+
+                if q_type == 0:
+                    is_ok = 1 if (u_ans == m) else 0
+                    correct_disp = m
+                else:
+                    is_ok = 1 if (u_ans.lower() == w.lower()) else 0
+                    correct_disp = f"{w} ({m})"
+
+                is_slow = q_sec > current_avg_sec
+                if is_ok:
+                    correct_cnt += 1
+                else:
+                    words_df.loc[words_df["word"] == w, "wrong_count"] += 1
+
+                memo_hint = item["last_memo"] if item["last_memo"] else f"품사 [{item['part_of_speech']}] 문맥과 예문을 복습하세요."
+                results_map[q_num] = {
+                    "ok": bool(is_ok),
+                    "word": w,
+                    "user_ans": u_ans,
+                    "correct_disp": correct_disp,
+                    "sec": q_sec,
+                    "slow": is_slow,
+                    "comment": memo_hint,
+                }
+
+                memo_save = f"Chapter {active_ch} - Page {p_idx + 1}"
+                if cur_page.get("margin_note", "").strip():
+                    memo_save += f" | {cur_page['margin_note'].strip()[:30]}"
+
+                new_logs.append({
+                    "date": today_str,
+                    "word": w,
+                    "part_of_speech": item["part_of_speech"],
+                    "minutes": q_min,
+                    "response_sec": q_sec,
+                    "quiz_result": is_ok,
+                    "understanding": 2 if (is_ok and is_slow) else (3 if is_ok else 1),
+                    "memo": memo_save
+                })
+
+            logs_df = pd.concat([logs_df, pd.DataFrame(new_logs)], ignore_index=True)
+            save_data(words_df, logs_df, current_user)
+
+            cur_page["graded"] = True
+            cur_page["grade_results"] = results_map
+            cur_page["avg_sec"] = current_avg_sec
+            cur_page["score_pct"] = round(correct_cnt / max(len(user_answers), 1) * 100, 1)
+            st.rerun()
+
+        # =================================================
+        # 하단 1: 채점 후 소요 시간 및 복습 우선순위 세부 내역 (하단에는 세부 내역만 깔끔하게 표시)
+        # =================================================
+        if is_graded and grade_results:
+            st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
             with st.container(border=True):
-                st.markdown(
-                    f"""
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                        <span style="font-size:18px; font-weight:700;">빨간펜 채점 및 아날로그 오답 첨삭 리포트</span>
-                        <span style="font-size:13px; color:#8E8E93;">문항 평균 인지 속도: {current_avg_sec}초</span>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-
-                for (q_num, q_type, item, u_ans), q_sec in zip(user_answers, item_secs):
-                    w = item["word"]
-                    m = item["meaning"]
-                    q_min = max(round(q_sec / 60.0, 2), 0.1)
-
-                    if q_type == 0:
-                        is_ok = 1 if (u_ans == m) else 0
-                        correct_disp = m
+                st.markdown(f"**문항별 소요 시간 & 복습 우선순위 세부 내역** *(이번 페이지 평균 인지 시간: {cur_page['avg_sec']}초)*")
+                detail_rows = []
+                for q_num in sorted(grade_results.keys()):
+                    r = grade_results[q_num]
+                    status_str = "정답" if r["ok"] else "오답"
+                    if r["ok"] and r["slow"]:
+                        priority_str = "시간 지연 → 다음 학습지 우선 출제"
+                    elif not r["ok"]:
+                        priority_str = "오답 → 집중 복습 대상"
                     else:
-                        is_ok = 1 if (u_ans.lower() == w.lower()) else 0
-                        correct_disp = f"{w} ({m})"
+                        priority_str = "안정적 기억 정착"
 
-                    is_slow = q_sec > current_avg_sec
-
-                    if is_ok:
-                        correct_cnt += 1
-                        delay_tag = f" · <span style='color:#D97706;'>시간 지연({q_sec}초 > 평균 {current_avg_sec}초, 복습 우선순위 반영)</span>" if is_slow else f" · {q_sec}초"
-                        st.markdown(
-                            f"<div><span class='red-pen-check'>✓ ({q_num})</span> <b>{w}</b> — 정답! ({u_ans}){delay_tag}</div>",
-                            unsafe_allow_html=True,
-                        )
-                    else:
-                        words_df.loc[words_df["word"] == w, "wrong_count"] += 1
-                        memo_hint = item["last_memo"] if item["last_memo"] else f"품사 [{item['part_of_speech']}] 문맥과 예문을 다시 확인하세요."
-                        st.markdown(
-                            f"""
-                            <div class="red-pen-note">
-                                <span class="red-pen-check">✗ ({q_num})</span> <b>{w}</b> — 내 답안: <s>{u_ans or '미입력'}</s> → <b>정답: {correct_disp}</b> ({q_sec}초)<br>
-                                ✎ <b>빨간펜 코멘트:</b> {memo_hint}
-                            </div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
-
-                    memo_save = f"제{volume_num}권 {page_in_vol}호 학습지"
-                    if ws_margin_note.strip():
-                        memo_save += f" | {ws_margin_note.strip()[:30]}"
-
-                    new_logs.append({
-                        "date": today_str,
-                        "word": w,
-                        "part_of_speech": item["part_of_speech"],
-                        "minutes": q_min,
-                        "response_sec": q_sec,
-                        "quiz_result": is_ok,
-                        "understanding": 2 if (is_ok and is_slow) else (3 if is_ok else 1),
-                        "memo": memo_save
+                    detail_rows.append({
+                        "문항": f"({q_num})",
+                        "단어": r["word"],
+                        "채점": status_str,
+                        "소요 시간": f"{r['sec']}초",
+                        "학습 분석": priority_str,
+                        "학습 코멘트": r["comment"]
                     })
+                st.dataframe(pd.DataFrame(detail_rows), use_container_width=True, hide_index=True)
 
-                logs_df = pd.concat([logs_df, pd.DataFrame(new_logs)], ignore_index=True)
-                save_data(words_df, logs_df, current_user)
+        # =================================================
+        # 하단 2: 전 / 후 페이지 이동 내비게이션 (이전 기록 열람 및 다음 페이지 이어서 학습)
+        # =================================================
+        st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+        nav_c1, nav_c2, nav_c3 = st.columns([1.3, 1.4, 1.3])
+        with nav_c1:
+            if p_idx > 0:
+                if st.button("◀ 이전 페이지 (풀이 기록 보기)", use_container_width=True):
+                    st.session_state.ws_page_idx = p_idx - 1
+                    st.rerun()
+            else:
+                st.button("◀ 첫 페이지입니다", disabled=True, use_container_width=True)
 
-                score_pct = round(correct_cnt / max(len(user_answers), 1) * 100, 1)
-                st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
-                st.success(f"채점 완료! 총 {len(user_answers)}문항 중 {correct_cnt}개 정답 ({score_pct}점) — 학습지 책장에 자동 철해졌습니다.")
+        with nav_c2:
+            st.markdown(
+                f"<div style='text-align:center; padding-top:8px; font-weight:600; color:#3A3A3C;'>"
+                f"Chapter {active_ch} &nbsp;·&nbsp; {p_idx + 1} / {len(st.session_state.ws_pages)} 페이지"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+
+        with nav_c3:
+            if p_idx < len(st.session_state.ws_pages) - 1:
+                if st.button("다음 페이지로 이동 ▶", use_container_width=True):
+                    st.session_state.ws_page_idx = p_idx + 1
+                    st.rerun()
+            else:
+                if st.button("다음 새 페이지 이어서 풀기 ▶", type="primary", use_container_width=True):
+                    # 새로 로드된 최신 분석 데이터로 다음 페이지 생성
+                    latest_analyzed, _ = analyze_performance(words_df, logs_df)
+                    analyzed_df[:] = latest_analyzed[:]
+                    st.session_state.ws_pages.append(create_new_worksheet_page(active_ch))
+                    st.session_state.ws_page_idx = len(st.session_state.ws_pages) - 1
+                    st.rerun()
 
 # ---------------------------------------------------------
 # 3. VOCAB (Enter 키 커서 점프 & 단어장 크기 조절 기능)
@@ -1292,7 +1422,7 @@ elif menu == "VOCAB · 단어장 관리":
         cleaned_logs = logs_df[logs_df["word"].isin(remaining_words)].copy()
         save_data(edited_df.dropna(subset=["word", "meaning"]), cleaned_logs, current_user)
         st.session_state.pop("study_deck", None)
-        st.session_state.pop("worksheet_deck", None)
+        st.session_state.ws_pages = []
         st.success("변경사항이 저장되었습니다.")
         st.rerun()
 
@@ -1303,14 +1433,14 @@ elif menu == "VOCAB · 단어장 관리":
             empty_logs = pd.DataFrame(columns=["date", "word", "part_of_speech", "minutes", "response_sec", "quiz_result", "understanding", "memo"])
             save_data(words_df, empty_logs, current_user)
             st.session_state.pop("study_deck", None)
-            st.session_state.pop("worksheet_deck", None)
+            st.session_state.ws_pages = []
             st.rerun()
         if rc2.button("내 모든 단어 비우기", use_container_width=True):
             empty_words = pd.DataFrame(columns=["word", "meaning", "part_of_speech", "wrong_count", "example"])
             empty_logs = pd.DataFrame(columns=["date", "word", "part_of_speech", "minutes", "response_sec", "quiz_result", "understanding", "memo"])
             save_data(empty_words, empty_logs, current_user)
             st.session_state.pop("study_deck", None)
-            st.session_state.pop("worksheet_deck", None)
+            st.session_state.ws_pages = []
             st.rerun()
         if rc3.button("기본 샘플 단어장 복구 (50단어)", use_container_width=True):
             w_path, l_path = get_user_files(current_user)
@@ -1319,7 +1449,7 @@ elif menu == "VOCAB · 단어장 관리":
             if os.path.exists(l_path):
                 os.remove(l_path)
             st.session_state.pop("study_deck", None)
-            st.session_state.pop("worksheet_deck", None)
+            st.session_state.ws_pages = []
             st.rerun()
 
 # ---------------------------------------------------------
@@ -1442,7 +1572,7 @@ elif menu == "RECORDS · 일별 학습 기록":
                 meaning_map = dict(zip(words_df["word"], words_df["meaning"]))
                 d_test["뜻"] = d_test["word"].map(meaning_map).fillna("-")
                 show_test = d_test[["word", "part_of_speech", "뜻", "결과", "response_sec", "memo"]].iloc[::-1]
-                show_test.columns = ["단어", "품사", "뜻", "채점 결과", "개별 응답 시간(초)", "학습지 호수/메모"]
+                show_test.columns = ["단어", "품사", "뜻", "채점 결과", "개별 응답 시간(초)", "챕터/메모"]
                 st.dataframe(show_test, use_container_width=True, hide_index=True)
 
         with tab_d_study:

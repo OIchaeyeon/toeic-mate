@@ -877,7 +877,7 @@ if menu == "HOME · 기억 정착 & 성장":
                 st.bar_chart(pos_perf.set_index("품사"))
 
 # ---------------------------------------------------------
-# 2. WORKSHEET (무한 챕터 확장 서가 + 양면 종이 교재 + 왼쪽 전 단어 원어민 듣기 + 블라인드 시점 타이머 시작)
+# 2. WORKSHEET (자투리 시간 비례 가변 출제 + 무한 챕터 확장 서가 + 양면 교재 + 블라인드 시점 타이머)
 # ---------------------------------------------------------
 elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
     today_dt = datetime.now()
@@ -903,9 +903,9 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
         st.session_state.ws_page_idx = 0
 
     def create_new_worksheet_page(chapter_num: int):
+        # ★ 자투리 시간(avail_min)에 비례하여 create_smart_deck이 계산한 단어 수 그대로 반영!
         ws_deck, est_t = create_smart_deck(analyzed_df, available_minutes=float(avail_min))
-        target_len = min(max(len(ws_deck), 4), 8)
-        deck_slice = ws_deck[:target_len]
+        deck_slice = list(ws_deck)
 
         all_meanings = words_df["meaning"].dropna().unique().tolist()
         all_words = words_df["word"].dropna().unique().tolist()
@@ -933,6 +933,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
 
         return {
             "chapter": chapter_num,
+            "avail_min": avail_min,
             "deck": deck_slice,
             "est_time": est_t,
             "mc_choices": mc_choices,
@@ -961,7 +962,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
         st.title(f"{display_name} 님의 토익 학습지 서가")
         st.caption(
             f"단어({len(words_df)}개)와 학습량에 맞춰 새 챕터가 자동 확장됩니다. "
-            f"(현재 Chapter {unlocked_chapter}까지 해제됨 · 다음 챕터 해제까지 {max(0, unlocked_chapter * 16 - total_solved_q)}문제 남음)"
+            f"(현재 Chapter {unlocked_chapter}까지 해제됨 · 설정된 자투리 시간 {avail_min}분 기준 학습지 편성)"
         )
 
         shelf_idx = min(max(st.session_state.shelf_page_idx, 0), total_shelf_pages - 1)
@@ -1049,16 +1050,15 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                     elif c_num == unlocked_chapter:
                         if st.button("학습지 꺼내기", key=f"open_ch_{c_num}", type="primary", use_container_width=True):
                             st.session_state.active_chapter = c_num
-                            if not st.session_state.ws_pages or st.session_state.ws_pages[0]["chapter"] != c_num:
-                                st.session_state.ws_pages = [create_new_worksheet_page(c_num)]
-                                st.session_state.ws_page_idx = 0
+                            st.session_state.ws_pages = [create_new_worksheet_page(c_num)]
+                            st.session_state.ws_page_idx = 0
                             st.session_state.ws_unfolded = True
                             st.rerun()
                     else:
                         st.button("🔒 잠금됨", key=f"lock_ch_{c_num}", disabled=True, use_container_width=True)
 
     # -----------------------------------------------------
-    # [상태 B] 학습지를 펼친 후: 블라인드 스위치를 켜는 순간 1번 문항 인지 시간 측정 시작
+    # [상태 B] 학습지를 펼친 후: 자투리 시간 변경 시 즉시 반영 + 블라인드 시점 타이머 시작
     # -----------------------------------------------------
     else:
         active_ch = st.session_state.active_chapter
@@ -1068,6 +1068,12 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
 
         p_idx = st.session_state.ws_page_idx
         cur_page = st.session_state.ws_pages[p_idx]
+
+        # ★ 채점 전 상태에서 사이드바 자투리 시간(avail_min)을 조절하면 즉시 해당 시간 분량으로 학습지 재편성!
+        if not cur_page["graded"] and cur_page.get("avail_min") != avail_min:
+            st.session_state.ws_pages[p_idx] = create_new_worksheet_page(active_ch)
+            cur_page = st.session_state.ws_pages[p_idx]
+
         ws_deck = cur_page["deck"]
         total_q = len(ws_deck)
         is_graded = cur_page["graded"]
@@ -1084,14 +1090,14 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
         bar1, bar2, bar3 = st.columns([2.2, 1.5, 1.3])
         with bar1:
             st.markdown(f"### Chapter {active_ch} · Page {p_idx + 1}")
-            st.caption(f"{weekday_str} · 스피드 덱 맞춤 출제 ({total_q}문항)")
+            st.caption(f"{weekday_str} · 자투리 시간 {avail_min}분 맞춤 출제 ({total_q}단어 / 예상 {cur_page['est_time']}분)")
         with bar2:
             st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
             prev_blind = cur_page.get("blind_prev", False)
             blind_left = st.toggle(
                 "왼쪽 단어 노트 가리기 (블라인드)",
                 value=prev_blind,
-                key=f"blind_toggle_{p_idx}"
+                key=f"blind_toggle_{p_idx}_{avail_min}"
             )
             # ★ 블라인드 토글을 OFF -> ON으로 켜는 순간 1번 문항 인지 시간 측정 시작
             if blind_left and not prev_blind and not is_graded:
@@ -1221,7 +1227,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                         placeholder="오른쪽 문제를 풀면서 헷갈리는 선지 이유나 문장 구조를 적어보세요...",
                         height=90,
                         label_visibility="collapsed",
-                        key=f"ws_margin_note_{p_idx}"
+                        key=f"ws_margin_note_{p_idx}_{avail_min}"
                     )
 
         # =================================================
@@ -1284,7 +1290,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                                 opts,
                                 index=None,
                                 horizontal=True,
-                                key=f"ws_p{p_idx}_q{q_num}_{w}",
+                                key=f"ws_p{p_idx}_m{avail_min}_q{q_num}_{w}",
                                 label_visibility="collapsed",
                                 disabled=is_graded,
                                 on_change=record_ws_timestamp,
@@ -1305,7 +1311,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                                 opts,
                                 index=None,
                                 horizontal=True,
-                                key=f"ws_p{p_idx}_q{q_num}_{w}",
+                                key=f"ws_p{p_idx}_m{avail_min}_q{q_num}_{w}",
                                 label_visibility="collapsed",
                                 disabled=is_graded,
                                 on_change=record_ws_timestamp,
@@ -1325,7 +1331,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                                 st.audio(audio_bytes, format="audio/mp3")
                             typed = st.text_input(
                                 f"{q_num}번 주관식 답안",
-                                key=f"ws_p{p_idx}_q{q_num}_{w}",
+                                key=f"ws_p{p_idx}_m{avail_min}_q{q_num}_{w}",
                                 label_visibility="collapsed",
                                 disabled=is_graded,
                                 placeholder=f"({q_num}) 들리는 영단어 입력 (Enter로 다음 칸)",
@@ -1346,7 +1352,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                             )
                             typed = st.text_input(
                                 f"{q_num}번 주관식 답안",
-                                key=f"ws_p{p_idx}_q{q_num}_{w}",
+                                key=f"ws_p{p_idx}_m{avail_min}_q{q_num}_{w}",
                                 label_visibility="collapsed",
                                 disabled=is_graded,
                                 placeholder=f"({q_num}) 알맞은 영단어 입력 (Enter로 다음 칸)",
@@ -1634,10 +1640,16 @@ elif menu == "STUDY · 발음 & 문맥 학습":
     st.title("단어 학습 모드")
     st.caption("원어민 발음(gTTS), 실전 문맥 예문, 출제 포인트 메모를 함께 학습합니다.")
 
-    if "study_deck" not in st.session_state or st.button("새로운 학습 단어 불러오기"):
+    # ★ 자투리 시간(avail_min) 변경 시에도 학습 단어 목록이 즉시 재계산되도록 연결
+    if (
+        "study_deck" not in st.session_state
+        or st.session_state.get("study_avail_min") != avail_min
+        or st.button("새로운 학습 단어 불러오기")
+    ):
         deck, est_time = create_smart_deck(analyzed_df, available_minutes=float(avail_min))
         st.session_state.study_deck = deck
         st.session_state.study_est_time = est_time
+        st.session_state.study_avail_min = avail_min
         st.session_state.study_audio_cache = {}
 
     deck = st.session_state.study_deck

@@ -34,7 +34,7 @@ components.html(
 )
 
 def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str):
-    """전체 웹: iOS 미니멀 무드 유지 / 학습지: 빈 래퍼 없는 진짜 종이 컨테이너 + 블라인드 & 빨간펜 채점"""
+    """전체 웹: iOS 미니멀 무드 유지 / 학습지: 넓은 줄간격·카드형 레이아웃 구분 + 원어민 듣기"""
     size_map = {
         "작게 (14px)": 14,
         "보통 (16px)": 16,
@@ -63,7 +63,7 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
         .block-container {{
             padding-top: 2rem !important;
             padding-bottom: 3.5rem !important;
-            max-width: 1220px !important;
+            max-width: 1280px !important;
         }}
         .stMarkdown p,
         .stMarkdown li,
@@ -74,7 +74,8 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
         .stCaption {{
             font-size: {px}px !important;
             font-family: {ff} !important;
-            line-height: 1.6 !important;
+            line-height: 1.75 !important;
+            letter-spacing: 0.01em !important;
             color: #1D1D1F;
         }}
         .stCaption {{
@@ -117,30 +118,91 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             border: 1px solid rgba(0, 0, 0, 0.06) !important;
             border-radius: 20px !important;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03) !important;
-            padding: 1.35rem !important;
+            padding: 1.4rem !important;
         }}
 
-        /* ★ 학습지 양면 펼침 모드일 때: 좌우 2단 컬럼 내부 컨테이너를 진짜 아날로그 종이 페이지로 직접 스타일링 */
+        /* ★ 학습지 양면 펼침 모드: 좌우 페이지 종이 질감 & 넉넉한 안쪽 여백 */
         div[data-testid="stHorizontalBlock"]:has(.lesson-header-box) > div[data-testid="column"]:nth-child(1) div[data-testid="stVerticalBlockBorderWrapper"],
         div[data-testid="stHorizontalBlock"]:has(.exercises-title) > div[data-testid="column"]:nth-child(1) div[data-testid="stVerticalBlockBorderWrapper"] {{
             background-color: #FAF8F3 !important;
             background-image: radial-gradient(#E5E0D5 0.65px, transparent 0.65px) !important;
-            background-size: 16px 16px !important;
+            background-size: 18px 18px !important;
             border: 1px solid #DFD9CC !important;
             border-right: 2px solid #D3CCBE !important;
-            border-radius: 16px 4px 4px 16px !important;
+            border-radius: 18px 4px 4px 18px !important;
             box-shadow: -6px 8px 24px rgba(0, 0, 0, 0.05), inset -12px 0 18px -10px rgba(0, 0, 0, 0.06) !important;
-            padding: 1.5rem 1.4rem !important;
+            padding: 1.8rem 1.7rem !important;
         }}
         div[data-testid="stHorizontalBlock"]:has(.exercises-title) > div[data-testid="column"]:nth-child(2) div[data-testid="stVerticalBlockBorderWrapper"] {{
             background-color: #FAF8F3 !important;
             background-image: radial-gradient(#E5E0D5 0.65px, transparent 0.65px) !important;
-            background-size: 16px 16px !important;
+            background-size: 18px 18px !important;
             border: 1px solid #DFD9CC !important;
             border-left: 2px solid #D3CCBE !important;
-            border-radius: 4px 16px 16px 4px !important;
+            border-radius: 4px 18px 18px 4px !important;
             box-shadow: 6px 8px 24px rgba(0, 0, 0, 0.05), inset 12px 0 18px -10px rgba(0, 0, 0, 0.06) !important;
-            padding: 1.5rem 1.4rem !important;
+            padding: 1.8rem 1.7rem !important;
+        }}
+
+        /* ★ 학습지 가독성을 높이는 개별 단어/문항 구획 카드 및 넓은 줄간격 */
+        .ws-vocab-card {{
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid #E5DFD2;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-top: 12px;
+            margin-bottom: 8px;
+            line-height: 1.85;
+            letter-spacing: 0.015em;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+        }}
+        .ws-vocab-word {{
+            font-size: {px + 2}px;
+            font-weight: 700;
+            color: #1D1D1F;
+            letter-spacing: 0.01em;
+        }}
+        .ws-vocab-meaning {{
+            font-size: {px}px;
+            font-weight: 600;
+            color: #2C2C2E;
+            margin-left: 6px;
+        }}
+        .ws-vocab-example {{
+            font-size: {px - 1}px;
+            color: #48484A;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #E2DDD2;
+            line-height: 1.8;
+        }}
+        .ws-vocab-memo {{
+            font-size: {px - 2}px;
+            color: #007AFF;
+            margin-top: 6px;
+            line-height: 1.7;
+        }}
+        .ws-question-box {{
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid #E5DFD2;
+            border-left: 3.5px solid #007AFF;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-top: 14px;
+            margin-bottom: 10px;
+            line-height: 1.85;
+            letter-spacing: 0.015em;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+        }}
+        .ws-divider-space {{
+            height: 14px;
+            border-bottom: 1px dashed #DFD9CC;
+            margin-bottom: 14px;
+        }}
+        /* 객관식 라디오 버튼 선택지 간격 넓히기 */
+        div[data-testid="stRadio"] div[role="radiogroup"] {{
+            gap: 14px !important;
+            padding: 4px 2px 8px 2px !important;
         }}
 
         /* 4. iOS Metric 위젯 */
@@ -189,7 +251,7 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             background-color: #FFFFFF !important;
             border: 1px solid #D1D1D6 !important;
             border-radius: 12px !important;
-            padding: 0.45rem 0.85rem !important;
+            padding: 0.5rem 0.9rem !important;
         }}
         .stTextInput input:focus,
         .stTextArea textarea:focus {{
@@ -287,17 +349,17 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
         .lesson-header-box {{
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 14px;
             border-bottom: 2px solid #2C2C2E;
-            padding-bottom: 10px;
-            margin-bottom: 14px;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
         }}
         .lesson-badge {{
             background: #007AFF;
             color: #FFFFFF;
             font-weight: 800;
             font-size: 16px;
-            padding: 5px 11px;
+            padding: 6px 12px;
             border-radius: 8px;
             font-family: -apple-system, sans-serif;
         }}
@@ -305,53 +367,58 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             display: flex;
             align-items: center;
             justify-content: space-between;
+            background: #EFECE4;
             border-top: 1.5px solid #2C2C2E;
             border-bottom: 1px solid #C7C2B6;
-            padding: 5px 4px;
-            margin: 12px 0 9px 0;
-            font-size: 14px;
+            padding: 8px 10px;
+            margin: 22px 0 12px 0;
+            border-radius: 4px;
+            font-size: 14.5px;
             font-weight: 700;
             color: #1D1D1F;
+            line-height: 1.6;
         }}
         .alpha-square {{
             display: inline-block;
-            width: 20px;
-            height: 20px;
-            line-height: 20px;
+            width: 22px;
+            height: 22px;
+            line-height: 22px;
             text-align: center;
-            border: 1.2px solid #2C2C2E;
+            border: 1.3px solid #2C2C2E;
             font-size: 12px;
-            font-weight: 700;
-            margin-right: 6px;
+            font-weight: 800;
+            margin-right: 8px;
             background: #FFFFFF;
+            border-radius: 4px;
         }}
         .focus-pill {{
             background: #2C2C2E;
             color: #FFFFFF;
-            font-size: 10px;
-            padding: 2px 7px;
+            font-size: 11px;
+            padding: 2px 8px;
             border-radius: 4px;
             font-family: -apple-system, sans-serif;
         }}
         .grammar-rule-box {{
             background: #F2EFE7;
             border: 1px solid #DCD6C8;
-            border-radius: 8px;
-            padding: 9px 12px;
-            font-size: 13px;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 13.5px;
             color: #3A3A3C;
-            margin-top: 10px;
-            margin-bottom: 10px;
+            line-height: 1.8;
+            margin-top: 14px;
+            margin-bottom: 14px;
         }}
         .exercises-title {{
             text-align: center;
-            font-size: 19px;
+            font-size: 20px;
             font-weight: 800;
-            letter-spacing: 0.14em;
+            letter-spacing: 0.16em;
             color: #1D1D1F;
             border-bottom: 2px solid #2C2C2E;
-            padding-bottom: 8px;
-            margin-bottom: 12px;
+            padding-bottom: 10px;
+            margin-bottom: 16px;
             font-family: -apple-system, sans-serif;
         }}
 
@@ -361,11 +428,12 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             color: #D93829;
             border: 2px solid #D93829;
             border-radius: 999px;
-            padding: 1px 10px;
-            font-size: 12px;
+            padding: 2px 12px;
+            font-size: 13px;
             font-weight: 800;
+            margin-top: 8px;
             margin-bottom: 4px;
-            background: rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.95);
         }}
         .inline-grade-wrong {{
             display: inline-block;
@@ -373,15 +441,17 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             background: #FFF0F0;
             border: 1.5px solid #D93829;
             border-radius: 8px;
-            padding: 3px 10px;
-            font-size: 12px;
+            padding: 4px 12px;
+            font-size: 13px;
             font-weight: 700;
+            margin-top: 8px;
             margin-bottom: 4px;
+            line-height: 1.6;
         }}
         .highlighter-yellow {{
             background: linear-gradient(transparent 45%, #FFF066 45%);
-            padding: 0 3px;
-            font-weight: 600;
+            padding: 0 4px;
+            font-weight: 700;
         }}
         </style>
         """,
@@ -746,7 +816,7 @@ if menu == "HOME · 기억 정착 & 성장":
                 st.bar_chart(pos_perf.set_index("품사"))
 
 # ---------------------------------------------------------
-# 2. WORKSHEET (서점 책등 책장 + 챕터 잠금해제 + 빈 래퍼 없는 양면 종이 교재 + 블라인드 + 문제 위 빨간펜 O/X)
+# 2. WORKSHEET (서점 책등 책장 + 양면 종이 교재 + 왼쪽 전 단어 원어민 듣기 + 가독성 카드 레이아웃)
 # ---------------------------------------------------------
 elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
     today_dt = datetime.now()
@@ -787,6 +857,12 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
 
         for idx, item in enumerate(deck_slice):
             w = item["word"]
+            # ★ 왼쪽 학습 노트에서도 모든 단어의 원어민 발음을 즉시 들을 수 있도록 전 단어 오디오 생성
+            try:
+                audio_cache[w] = generate_toeic_audio(w)
+            except Exception:
+                audio_cache[w] = None
+
             q_type = idx % 4
             if q_type == 0:
                 distractors = [m for m in all_meanings if m != item["meaning"]]
@@ -798,11 +874,6 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                 opts = random.sample(distractors, min(3, len(distractors))) + [w]
                 random.shuffle(opts)
                 mc_choices[f"B_{w}"] = opts
-            elif q_type == 2:
-                try:
-                    audio_cache[w] = generate_toeic_audio(w)
-                except Exception:
-                    audio_cache[w] = None
 
         return {
             "chapter": chapter_num,
@@ -830,7 +901,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
     # -----------------------------------------------------
     if not st.session_state.ws_unfolded:
         st.title(f"{display_name} 님의 토익 학습지 서가")
-        st.caption(f"책을 한 권씩 학습해 잠금을 해제하세요. (현재 Chapter {unlocked_chapter}까지 열림 · 다음 챕터 해제까지 {max(0, unlocked_chapter * 16 - total_solved_q)}문제 남음)")
+        st.caption(f"책을 한 권씩 학습해 잠금을 해제하세요. (현재 Chapter {unlocked_chapter}까지 열림 · 다음 챕터 해금까지 {max(0, unlocked_chapter * 16 - total_solved_q)}문제 남음)")
 
         spines_html = ""
         for ch in CHAPTERS:
@@ -901,7 +972,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                         st.button("🔒 잠금됨", key=f"lock_ch_{c_num}", disabled=True, use_container_width=True)
 
     # -----------------------------------------------------
-    # [상태 B] 학습지를 펼친 후: 빈 상단 띠 없는 양면 종이 교재
+    # [상태 B] 학습지를 펼친 후: 넓은 가독성 카드 레이아웃 + 전 단어 원어민 듣기 지원
     # -----------------------------------------------------
     else:
         active_ch = st.session_state.active_chapter
@@ -915,6 +986,15 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
         total_q = len(ws_deck)
         is_graded = cur_page["graded"]
         grade_results = cur_page["grade_results"]
+
+        # 기존 페이지에 누락된 오디오가 있다면 즉시 보충 캐싱
+        for item in ws_deck:
+            w_key = item["word"]
+            if w_key not in cur_page["audio_cache"]:
+                try:
+                    cur_page["audio_cache"][w_key] = generate_toeic_audio(w_key)
+                except Exception:
+                    cur_page["audio_cache"][w_key] = None
 
         # 상단 iOS 미니멀 컨트롤 바
         bar1, bar2, bar3 = st.columns([2.2, 1.5, 1.3])
@@ -930,11 +1010,10 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                 st.session_state.ws_unfolded = False
                 st.rerun()
 
-        # ★ 빈 <div> 래퍼 없이 st.container(border=True) 자체에 종이 스타일 적용!
-        left_page, right_page = st.columns([1.0, 1.15], gap="small")
+        left_page, right_page = st.columns([1.0, 1.15], gap="medium")
 
         # =================================================
-        # [왼쪽 페이지] 어휘 정리 노트 OR 블라인드 가림막
+        # [왼쪽 페이지] 어휘 정리 노트 (전 단어 원어민 듣기 + 카드형 구획 + 넓은 줄간격)
         # =================================================
         with left_page:
             with st.container(border=True):
@@ -942,9 +1021,9 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                     st.markdown(
                         """
                         <div class="blind-cover-sheet">
-                            <div style="font-size:34px; margin-bottom:10px;">🙈</div>
+                            <div style="font-size:34px; margin-bottom:12px;">🙈</div>
                             <div style="font-size:18px; font-weight:700; color:#1D1D1F;">왼쪽 단어 노트 블라인드 중</div>
-                            <div style="font-size:14px; color:#8E8E93; margin-top:8px; max-width:280px; line-height:1.6;">
+                            <div style="font-size:14px; color:#8E8E93; margin-top:10px; max-width:290px; line-height:1.75;">
                                 힌트를 보지 않고 스스로 기억을 떠올려 오른쪽 문제를 풀어보세요.<br>
                                 언제든 상단 스위치를 끄면 다시 볼 수 있습니다.
                             </div>
@@ -958,8 +1037,8 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                         <div class="lesson-header-box">
                             <div class="lesson-badge">CH {active_ch}-{p_idx + 1}</div>
                             <div>
-                                <div style="font-size:11px; color:#007AFF; font-weight:700; letter-spacing:0.06em;">DAILY LESSON</div>
-                                <div style="font-size:19px; font-weight:700; color:#1D1D1F;">핵심 어휘 & 문맥 패턴 노트</div>
+                                <div style="font-size:11px; color:#007AFF; font-weight:700; letter-spacing:0.06em;">DAILY LESSON · AUDIO ENABLED</div>
+                                <div style="font-size:19px; font-weight:700; color:#1D1D1F;">핵심 어휘 & 원어민 발음 노트</div>
                             </div>
                         </div>
                         """,
@@ -974,7 +1053,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                     ]
 
                     for sec_idx, (sec_char, sec_title, focus_code) in enumerate(section_meta):
-                        sec_items = [ws_deck[i] for i in range(len(ws_deck)) if i % 4 == sec_idx]
+                        sec_items = [(i + 1, ws_deck[i]) for i in range(len(ws_deck)) if i % 4 == sec_idx]
                         if not sec_items:
                             continue
 
@@ -988,46 +1067,65 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                             unsafe_allow_html=True,
                         )
 
-                        for item in sec_items:
+                        for q_num, item in sec_items:
                             w = item["word"]
                             pos = item["part_of_speech"]
                             m = item["meaning"]
                             ex = item.get("example", "")
                             memo = item.get("last_memo", "")
 
+                            ex_html = f"<div class='ws-vocab-example'>· <i>{ex}</i></div>" if ex else ""
+                            memo_html = f"<div class='ws-vocab-memo'>✎ 메모: {memo}</div>" if memo else ""
+
                             st.markdown(
-                                f"<div><span class='highlighter-yellow'><b>{w}</b></span> <code>({pos})</code> — {m}</div>",
+                                f"""
+                                <div class="ws-vocab-card">
+                                    <div>
+                                        <span style="color:#8E8E93; font-weight:700; margin-right:6px;">#{q_num}</span>
+                                        <span class="highlighter-yellow ws-vocab-word">{w}</span>
+                                        <code style="margin-left:6px;">({pos})</code>
+                                        <span class="ws-vocab-meaning">— {m}</span>
+                                    </div>
+                                    {ex_html}
+                                    {memo_html}
+                                </div>
+                                """,
                                 unsafe_allow_html=True,
                             )
-                            if ex:
-                                st.markdown(f"<div style='font-size:13px; color:#4A4A45; margin-left:10px;'>· <i>{ex}</i></div>", unsafe_allow_html=True)
-                            if memo:
-                                st.markdown(f"<div style='font-size:12px; color:#007AFF; margin-left:10px;'>✎ 메모: {memo}</div>", unsafe_allow_html=True)
+
+                            # ★ 왼쪽 학습 노트에서도 모든 단어의 원어민 발음 바로 듣기 제공
+                            audio_data = cur_page["audio_cache"].get(w)
+                            if audio_data:
+                                audio_bytes, accent_label = audio_data
+                                st.caption(f"🔊 원어민 발음 듣기 · {accent_label}")
+                                st.audio(audio_bytes, format="audio/mp3")
+
+                            st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
 
                         if sec_idx == 0:
                             st.markdown(
                                 """
                                 <div class="grammar-rule-box">
                                     <b>① 품사별 자리 공식:</b> 부사(<code>-ly</code>)는 형용사·동사를 수식하며, 명사 앞에는 형용사가 위치합니다.<br>
-                                    <b>② 블라인드 학습 팁:</b> 단어를 훑어본 뒤 상단 <b>블라인드 스위치</b>를 켜고 문제를 풀면 장기 기억 정착률이 2배 높아집니다.
+                                    <b>② 인출 연습 팁:</b> 발음을 듣고 뜻을 익힌 뒤 상단 <b>블라인드 스위치</b>를 켜고 문제를 풀면 장기 기억이 강화됩니다.
                                 </div>
                                 """,
                                 unsafe_allow_html=True,
                             )
 
-                    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+                    st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
                     st.markdown("**✎ Margin Note (여백 필기란)**")
                     cur_page["margin_note"] = st.text_area(
                         "여백 필기",
                         value=cur_page.get("margin_note", ""),
                         placeholder="오른쪽 문제를 풀면서 헷갈리는 선지 이유나 문장 구조를 적어보세요...",
-                        height=85,
+                        height=90,
                         label_visibility="collapsed",
                         key=f"ws_margin_note_{p_idx}"
                     )
 
         # =================================================
-        # [오른쪽 페이지] EXERCISES 실전 문제지
+        # [오른쪽 페이지] EXERCISES 실전 문제지 (카드형 문제 구획 + 넓은 간격)
         # =================================================
         with right_page:
             with st.container(border=True):
@@ -1076,7 +1174,10 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                                 )
 
                         if q_type == 0:
-                            st.markdown(f"**({q_num})** `[{item['part_of_speech']}]` **{w}**")
+                            st.markdown(
+                                f"<div class='ws-question-box'><b>({q_num})</b> <code>[{item['part_of_speech']}]</code> <b style='font-size:18px;'>{w}</b></div>",
+                                unsafe_allow_html=True,
+                            )
                             opts = cur_page["mc_choices"].get(f"A_{w}", [item["meaning"]])
                             sel = st.radio(
                                 f"{q_num}번 선택",
@@ -1093,10 +1194,11 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
 
                         elif q_type == 1:
                             blank_ex = make_blank_sentence(w, ex)
-                            if blank_ex:
-                                st.markdown(f"**({q_num})** {blank_ex}")
-                            else:
-                                st.markdown(f"**({q_num})** `[{item['part_of_speech']}]` **'{item['meaning']}'**에 해당하는 영단어는?")
+                            q_body = blank_ex if blank_ex else f"<code>[{item['part_of_speech']}]</code> <b>'{item['meaning']}'</b>에 해당하는 영단어는?"
+                            st.markdown(
+                                f"<div class='ws-question-box'><b>({q_num})</b> {q_body}</div>",
+                                unsafe_allow_html=True,
+                            )
                             opts = cur_page["mc_choices"].get(f"B_{w}", [w])
                             sel = st.radio(
                                 f"{q_num}번 선택",
@@ -1112,7 +1214,10 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                             user_answers.append((q_num, q_type, item, sel or ""))
 
                         elif q_type == 2:
-                            st.markdown(f"**({q_num})** 발음을 듣고 스펠링을 적으세요. *(힌트: {item['meaning']})*")
+                            st.markdown(
+                                f"<div class='ws-question-box'><b>({q_num})</b> 원어민 발음을 듣고 스펠링을 적으세요.<br><span style='font-size:14px; color:#6E6E73;'>힌트 뜻: {item['meaning']}</span></div>",
+                                unsafe_allow_html=True,
+                            )
                             audio_data = cur_page["audio_cache"].get(w)
                             if audio_data:
                                 audio_bytes, accent_label = audio_data
@@ -1132,9 +1237,13 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                         else:
                             blank_ex = make_blank_sentence(w, ex)
                             if blank_ex:
-                                st.markdown(f"**({q_num})** {blank_ex} *(뜻: {item['meaning']})*")
+                                q_body = f"{blank_ex}<br><span style='font-size:14px; color:#6E6E73;'>우리말 뜻: {item['meaning']}</span>"
                             else:
-                                st.markdown(f"**({q_num})** `[{item['part_of_speech']}]` **{item['meaning']}**")
+                                q_body = f"<code>[{item['part_of_speech']}]</code> <b>{item['meaning']}</b>"
+                            st.markdown(
+                                f"<div class='ws-question-box'><b>({q_num})</b> {q_body}</div>",
+                                unsafe_allow_html=True,
+                            )
                             typed = st.text_input(
                                 f"{q_num}번 주관식 답안",
                                 key=f"ws_p{p_idx}_q{q_num}_{w}",
@@ -1145,6 +1254,8 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                                 args=(q_num,)
                             )
                             user_answers.append((q_num, q_type, item, typed.strip()))
+
+                        st.markdown("<div class='ws-divider-space'></div>", unsafe_allow_html=True)
 
                 st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
                 if not is_graded:

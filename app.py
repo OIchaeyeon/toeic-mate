@@ -1,6 +1,7 @@
 import io
 import os
 import re
+import math
 import time
 import random
 import streamlit as st
@@ -34,7 +35,7 @@ components.html(
 )
 
 def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str):
-    """전체 웹: iOS 미니멀 무드 유지 / 학습지: 넓은 줄간격·카드형 레이아웃 구분 + 원어민 듣기"""
+    """전체 웹: iOS 미니멀 무드 유지 / 학습지: 무한 챕터 확장 서가 + 가독성 카드형 양면 교재"""
     size_map = {
         "작게 (14px)": 14,
         "보통 (16px)": 16,
@@ -199,7 +200,6 @@ def apply_ios_and_analog_workbook_system(size_label: str, font_family_label: str
             border-bottom: 1px dashed #DFD9CC;
             margin-bottom: 14px;
         }}
-        /* 객관식 라디오 버튼 선택지 간격 넓히기 */
         div[data-testid="stRadio"] div[role="radiogroup"] {{
             gap: 14px !important;
             padding: 4px 2px 8px 2px !important;
@@ -492,6 +492,34 @@ def make_blank_sentence(word: str, example: str) -> str:
     if pattern.search(example):
         return pattern.sub("(          )", example, count=1)
     return ""
+
+def generate_dynamic_chapters(total_words_count: int, unlocked_chapter: int):
+    """단어 수와 누적 학습량에 따라 Chapter 1 ~ N 무한 자동 확장 생성"""
+    base_themes = [
+        ("기초 어휘 정착", "핵심 빈출 & 품사 패턴"),
+        ("문맥 추론 완성", "Part 5 실전 문장 적용"),
+        ("청취 & 스펠링", "다국적 발음 인출 훈련"),
+        ("고득점 패러프레이징", "유사 의미 & 파생어 정복"),
+        ("실전 마스터 종합", "장기 기억 최종 검증"),
+        ("비즈니스 계약·협상", "심화 실무 어휘 확장"),
+        ("재무·회계·공고", "고난도 독해 핵심 표현"),
+        ("취약 어휘 집중 돌파", "오답 & 지연 단어 완전 정복"),
+    ]
+    # 단어 10개당 1권 분량 + 현재 해금된 챕터보다 최소 2권 이상 미래 챕터(잠금 책)가 항상 보이도록 확장
+    by_words = max(5, math.ceil(total_words_count / 10))
+    total_chapters = max(by_words, unlocked_chapter + 2)
+    # 5권 단위로 깔끔하게 책장이 채워지도록 올림
+    total_chapters = math.ceil(total_chapters / 5) * 5
+
+    chapters = []
+    for c_num in range(1, total_chapters + 1):
+        theme_title, theme_sub = base_themes[(c_num - 1) % len(base_themes)]
+        chapters.append({
+            "num": c_num,
+            "title": f"Chapter {c_num} · {theme_title}",
+            "sub": theme_sub,
+        })
+    return chapters
 
 def enable_keyboard_flow():
     components.html(
@@ -816,7 +844,7 @@ if menu == "HOME · 기억 정착 & 성장":
                 st.bar_chart(pos_perf.set_index("품사"))
 
 # ---------------------------------------------------------
-# 2. WORKSHEET (서점 책등 책장 + 양면 종이 교재 + 왼쪽 전 단어 원어민 듣기 + 가독성 카드 레이아웃)
+# 2. WORKSHEET (무한 챕터 확장 서가 + 양면 종이 교재 + 왼쪽 전 단어 원어민 듣기 + 가독성 카드 레이아웃)
 # ---------------------------------------------------------
 elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
     today_dt = datetime.now()
@@ -825,21 +853,18 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
 
     quiz_logs = logs_df.dropna(subset=["quiz_result"]).copy()
 
+    # ★ 상한선(5권 제한) 제거: 누적 16문제마다 Chapter 6, 7, 8... 무한 해금
     total_solved_q = len(quiz_logs)
-    unlocked_chapter = min((total_solved_q // 16) + 1, 5)
-
-    CHAPTERS = [
-        {"num": 1, "title": "Chapter 1 · 기초 어휘 정착", "sub": "핵심 빈출 & 품사 패턴"},
-        {"num": 2, "title": "Chapter 2 · 문맥 추론 완성", "sub": "Part 5 실전 문장 적용"},
-        {"num": 3, "title": "Chapter 3 · 청취 & 스펠링", "sub": "다국적 발음 인출 훈련"},
-        {"num": 4, "title": "Chapter 4 · 고득점 패러프레이징", "sub": "유사 의미 & 파생어 정복"},
-        {"num": 5, "title": "Chapter 5 · 실전 마스터 종합", "sub": "장기 기억 최종 검증"},
-    ]
+    unlocked_chapter = (total_solved_q // 16) + 1
+    CHAPTERS = generate_dynamic_chapters(len(words_df), unlocked_chapter)
+    total_shelf_pages = math.ceil(len(CHAPTERS) / 5)
 
     if "ws_unfolded" not in st.session_state:
         st.session_state.ws_unfolded = False
     if "active_chapter" not in st.session_state:
         st.session_state.active_chapter = unlocked_chapter
+    if "shelf_page_idx" not in st.session_state:
+        st.session_state.shelf_page_idx = (unlocked_chapter - 1) // 5
     if "ws_pages" not in st.session_state:
         st.session_state.ws_pages = []
     if "ws_page_idx" not in st.session_state:
@@ -857,7 +882,6 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
 
         for idx, item in enumerate(deck_slice):
             w = item["word"]
-            # ★ 왼쪽 학습 노트에서도 모든 단어의 원어민 발음을 즉시 들을 수 있도록 전 단어 오디오 생성
             try:
                 audio_cache[w] = generate_toeic_audio(w)
             except Exception:
@@ -897,14 +921,44 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
             pages[p_idx]["q_timestamps"][q_idx] = time.time()
 
     # -----------------------------------------------------
-    # [상태 A] 대기 상태: 서점에 책등이 착착 꽂혀 있는 iOS 책장 뷰
+    # [상태 A] 대기 상태: 무한 확장 챕터 서가 (5권씩 책장 넘기기 지원)
     # -----------------------------------------------------
     if not st.session_state.ws_unfolded:
         st.title(f"{display_name} 님의 토익 학습지 서가")
-        st.caption(f"책을 한 권씩 학습해 잠금을 해제하세요. (현재 Chapter {unlocked_chapter}까지 열림 · 다음 챕터 해금까지 {max(0, unlocked_chapter * 16 - total_solved_q)}문제 남음)")
+        st.caption(
+            f"단어({len(words_df)}개)와 학습량에 맞춰 새 챕터가 자동 확장됩니다. "
+            f"(현재 Chapter {unlocked_chapter}까지 해금됨 · 다음 챕터 해금까지 {max(0, unlocked_chapter * 16 - total_solved_q)}문제 남음)"
+        )
+
+        # 책장 페이지 인덱스 보정 및 5권 슬라이싱
+        shelf_idx = min(max(st.session_state.shelf_page_idx, 0), total_shelf_pages - 1)
+        st.session_state.shelf_page_idx = shelf_idx
+        visible_chapters = CHAPTERS[shelf_idx * 5 : (shelf_idx + 1) * 5]
+        start_ch_num = visible_chapters[0]["num"]
+        end_ch_num = visible_chapters[-1]["num"]
+
+        # 책장(Shelf) 이동 컨트롤 바 (책이 6권 이상으로 늘어나면 자연스럽게 5권씩 넘겨봄)
+        sh_c1, sh_c2, sh_c3 = st.columns([1.2, 2.0, 1.2])
+        with sh_c1:
+            if shelf_idx > 0:
+                if st.button("◀ 이전 책장 (Ch.1~)", use_container_width=True):
+                    st.session_state.shelf_page_idx = shelf_idx - 1
+                    st.rerun()
+        with sh_c2:
+            st.markdown(
+                f"<div style='text-align:center; padding-top:6px; font-size:14px; font-weight:600; color:#3A3A3C;'>"
+                f"Shelf {shelf_idx + 1} / {total_shelf_pages} &nbsp;·&nbsp; Chapter {start_ch_num} ~ Chapter {end_ch_num}"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+        with sh_c3:
+            if shelf_idx < total_shelf_pages - 1:
+                if st.button(f"다음 책장 (Ch.{end_ch_num + 1}~) ▶", use_container_width=True):
+                    st.session_state.shelf_page_idx = shelf_idx + 1
+                    st.rerun()
 
         spines_html = ""
-        for ch in CHAPTERS:
+        for ch in visible_chapters:
             c_num = ch["num"]
             if c_num < unlocked_chapter:
                 status_cls = "book-spine-done"
@@ -934,7 +988,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
             f"""
             <div class="bookshelf-wrapper">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                    <span style="font-size:14px; font-weight:700; color:#1D1D1F;">TOEIC Mate Series · Chapter 1 ~ 5</span>
+                    <span style="font-size:14px; font-weight:700; color:#1D1D1F;">TOEIC Mate Series · Chapter {start_ch_num} ~ {end_ch_num} (총 {len(CHAPTERS)}권 편성)</span>
                     <span style="font-size:12px; color:#8E8E93;">누적 풀이 {total_solved_q}문항 · 정답률 {my_acc}%</span>
                 </div>
                 <div class="bookshelf-row">
@@ -946,8 +1000,8 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
             unsafe_allow_html=True,
         )
 
-        ch_cols = st.columns(5)
-        for idx, ch in enumerate(CHAPTERS):
+        ch_cols = st.columns(len(visible_chapters))
+        for idx, ch in enumerate(visible_chapters):
             c_num = ch["num"]
             with ch_cols[idx]:
                 with st.container(border=True):
@@ -987,7 +1041,6 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
         is_graded = cur_page["graded"]
         grade_results = cur_page["grade_results"]
 
-        # 기존 페이지에 누락된 오디오가 있다면 즉시 보충 캐싱
         for item in ws_deck:
             w_key = item["word"]
             if w_key not in cur_page["audio_cache"]:
@@ -996,7 +1049,6 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                 except Exception:
                     cur_page["audio_cache"][w_key] = None
 
-        # 상단 iOS 미니멀 컨트롤 바
         bar1, bar2, bar3 = st.columns([2.2, 1.5, 1.3])
         with bar1:
             st.markdown(f"### Chapter {active_ch} · Page {p_idx + 1}")
@@ -1093,7 +1145,6 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
                                 unsafe_allow_html=True,
                             )
 
-                            # ★ 왼쪽 학습 노트에서도 모든 단어의 원어민 발음 바로 듣기 제공
                             audio_data = cur_page["audio_cache"].get(w)
                             if audio_data:
                                 audio_bytes, accent_label = audio_data

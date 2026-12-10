@@ -505,7 +505,7 @@ def generate_dynamic_chapters(total_words_count: int, unlocked_chapter: int):
         ("재무·회계·공고", "고난도 독해 핵심 표현"),
         ("취약 어휘 집중 돌파", "오답 & 지연 단어 완전 정복"),
     ]
-    # 단어 10개당 1권 분량 + 현재 해금된 챕터보다 최소 2권 이상 미래 챕터(잠금 책)가 항상 보이도록 확장
+    # 단어 10개당 1권 분량 + 현재 해제된 챕터보다 최소 2권 이상 미래 챕터(잠금 책)가 항상 보이도록 확장
     by_words = max(5, math.ceil(total_words_count / 10))
     total_chapters = max(by_words, unlocked_chapter + 2)
     # 5권 단위로 깔끔하게 책장이 채워지도록 올림
@@ -853,7 +853,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
 
     quiz_logs = logs_df.dropna(subset=["quiz_result"]).copy()
 
-    # ★ 상한선(5권 제한) 제거: 누적 16문제마다 Chapter 6, 7, 8... 무한 해금
+    # ★ 상한선(5권 제한) 제거: 누적 16문제마다 Chapter 6, 7, 8... 무한 해제
     total_solved_q = len(quiz_logs)
     unlocked_chapter = (total_solved_q // 16) + 1
     CHAPTERS = generate_dynamic_chapters(len(words_df), unlocked_chapter)
@@ -927,7 +927,7 @@ elif menu == "WORKSHEET · 아날로그 학습지 & 시험":
         st.title(f"{display_name} 님의 토익 학습지 서가")
         st.caption(
             f"단어({len(words_df)}개)와 학습량에 맞춰 새 챕터가 자동 확장됩니다. "
-            f"(현재 Chapter {unlocked_chapter}까지 해금됨 · 다음 챕터 해금까지 {max(0, unlocked_chapter * 16 - total_solved_q)}문제 남음)"
+            f"(현재 Chapter {unlocked_chapter}까지 해제됨 · 다음 챕터 해제까지 {max(0, unlocked_chapter * 16 - total_solved_q)}문제 남음)"
         )
 
         # 책장 페이지 인덱스 보정 및 5권 슬라이싱
